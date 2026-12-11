@@ -1,209 +1,350 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cek Penyimpanan HP</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LifeDash — your schedule, money and goals in one file</title>
+<meta name="description" content="A personal life dashboard that runs from a single HTML file. No account, no subscription, no internet. Your data never leaves your device.">
 <style>
-  :root {
-    --bg:#F6F7F5; --surface:#fff; --ink:#16211D; --muted:#5A6862; --line:#DFE4E0;
-    --ok:#0F6B4F; --ok-sf:#E4F1EB; --no:#B3400A; --no-sf:#FBEDE4;
-    color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-    --bg:#0D1411; --surface:#141E19; --ink:#E7EFEA; --muted:#94A39B; --line:#263430;
-    --ok:#4FD6A0; --ok-sf:#133025; --no:#F79A63; --no-sf:#302015; color-scheme: dark; } }
-  * { box-sizing:border-box; margin:0; padding:0; }
-  body { background:var(--bg); color:var(--ink); padding:18px 16px calc(34px + env(safe-area-inset-bottom,0px));
-    font:400 15px/1.55 -apple-system,system-ui,"Segoe UI",sans-serif; }
-  .w { max-width:620px; margin:0 auto; }
-  h1 { font-size:21px; font-weight:800; letter-spacing:-.02em; }
-  .lead { color:var(--muted); font-size:14px; margin:8px 0 16px; }
-  .kotak { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:15px 16px; margin-bottom:14px; }
-  .kotak b.j { display:block; margin-bottom:7px; font-size:14.5px; }
-  .kotak p { font-size:13.5px; color:var(--muted); }
-  button { font:600 16px/1 inherit; padding:15px 18px; border-radius:10px; border:1px solid var(--line);
-    background:var(--surface); color:var(--ink); width:100%; margin-top:11px; }
-  button.utama { background:var(--ok); border-color:var(--ok); color:#fff; }
-  .lapor { border-radius:11px; padding:14px 15px; margin-top:12px; font-size:14px; line-height:1.55;
-    border:1px solid var(--line); background:var(--surface); }
-  .lapor.ya { background:var(--ok-sf); border-color:var(--ok); }
-  .lapor.tidak { background:var(--no-sf); border-color:var(--no); }
-  .lapor b { display:block; margin-bottom:5px; font-size:15px; }
-  .hasil { display:grid; gap:7px; }
-  .baris { background:var(--surface); border:1px solid var(--line); border-left:4px solid var(--line);
-    border-radius:9px; padding:11px 13px; }
-  .baris.ya { border-left-color:var(--ok); background:var(--ok-sf); }
-  .baris.tidak { border-left-color:var(--no); background:var(--no-sf); }
-  .baris .n { font-weight:650; font-size:14px; }
-  .baris .v { font-size:12.5px; color:var(--muted); margin-top:3px; word-break:break-word; }
-  .vonis { border-radius:12px; padding:16px; margin:14px 0; font-size:14.5px; line-height:1.6;
-    border:1px solid var(--line); background:var(--surface); }
-  .vonis.ya { background:var(--ok-sf); border-color:var(--ok); }
-  .vonis.tidak { background:var(--no-sf); border-color:var(--no); }
-  .vonis b.j { display:block; margin-bottom:6px; font-size:16.5px; }
-  h2 { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:22px 0 10px; }
-  #js { font-size:13px; padding:11px 13px; border-radius:9px; margin-bottom:14px;
-    background:var(--no-sf); border:1px solid var(--no); }
+:root{
+  --bg:#FFFFFF; --soft:#F6F7F9; --line:#E3E7EC; --ink:#111827; --mut:#5B6472; --faint:#8B95A4;
+  --acc:#4F46E5; --acc-dk:#4338CA; --acc-sf:#EEF0FE; --pos:#059669;
+  --r:14px; --sh:0 1px 2px rgba(16,24,40,.05),0 10px 30px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);
+  font:400 16px/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1060px;margin:0 auto;padding:0 22px}
+section{padding:72px 0}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.2}
+h1{font-size:clamp(32px,5.2vw,52px);font-weight:760}
+h2{font-size:clamp(24px,3.4vw,34px);font-weight:720;margin-bottom:12px}
+h3{font-size:18px;font-weight:680}
+p{color:var(--mut)}
+img{max-width:100%;display:block;border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--sh)}
+.center{text-align:center}
+.lead{font-size:clamp(17px,2.1vw,20px);max-width:620px;margin:16px auto 0}
+
+.btn{display:inline-flex;align-items:center;gap:8px;padding:14px 26px;border-radius:11px;
+  font-size:16px;font-weight:650;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:#fff}
+.btn-primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn-primary:hover{background:var(--acc-dk)}
+.btn:hover{background:var(--soft)}
+.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+
+/* Hero */
+.hero{padding:76px 0 46px;background:linear-gradient(180deg,var(--acc-sf),#fff)}
+.logo{width:58px;height:58px;margin:0 auto 20px;border-radius:17px;
+  background:linear-gradient(135deg,var(--acc),var(--acc-dk));color:#fff;display:grid;place-items:center;font-size:25px}
+.pill{display:inline-block;padding:5px 14px;border-radius:30px;background:#fff;border:1px solid var(--line);
+  font-size:13px;font-weight:620;color:var(--acc);margin-bottom:18px}
+.hero-shot{margin-top:44px}
+
+/* Bukti ringkas */
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:40px}
+.fact{background:var(--soft);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.fact b{display:block;font-size:21px;font-weight:720;margin-bottom:3px}
+.fact span{font-size:13.5px;color:var(--mut)}
+
+/* Fitur */
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:34px;align-items:center}
+.feat.flip{direction:rtl}.feat.flip>*{direction:ltr}
+.feat p{margin-top:9px;font-size:15px}
+.tagline{font-size:12.5px;font-weight:680;color:var(--acc);text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px}
+
+/* Harga */
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:18px;margin-top:38px;align-items:start}
+.plan{border:1px solid var(--line);border-radius:var(--r);padding:26px 22px;background:#fff;box-shadow:var(--sh)}
+.plan.best{border:2px solid var(--acc);position:relative}
+.badge{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--acc);color:#fff;
+  font-size:11.5px;font-weight:700;padding:4px 13px;border-radius:20px;white-space:nowrap}
+.price{font-size:38px;font-weight:760;margin:12px 0 2px}
+.price small{font-size:14px;font-weight:500;color:var(--faint)}
+.was{font-size:14px;color:var(--faint);text-decoration:line-through;margin-left:7px}
+.plan ul{list-style:none;margin:18px 0;display:grid;gap:8px}
+.plan li{font-size:14.5px;color:var(--mut);display:flex;gap:9px;align-items:flex-start}
+.plan li::before{content:"✓";color:var(--pos);font-weight:700;flex-shrink:0}
+.plan li.no{color:var(--faint)}
+.plan li.no::before{content:"—";color:var(--faint)}
+.plan .btn{width:100%;justify-content:center;margin-top:4px}
+
+/* FAQ */
+.faq{max-width:720px;margin:0 auto}
+details{border-bottom:1px solid var(--line);padding:16px 0}
+summary{font-size:16px;font-weight:620;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:14px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--acc);font-weight:700;flex-shrink:0}
+details[open] summary::after{content:"–"}
+details p{margin-top:10px;font-size:15px}
+
+.note{background:var(--soft);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;margin-top:34px}
+.note h3{margin-bottom:7px}
+.note p{font-size:14.5px}
+
+footer{border-top:1px solid var(--line);padding:34px 0;font-size:13.5px;color:var(--faint);text-align:center}
+
+@media(max-width:700px){section{padding:52px 0}.feat.flip{direction:ltr}}
 </style>
 </head>
 <body>
-<div class="w">
-  <h1>Cek penyimpanan di HP</h1>
-  <p class="lead">Alat pemeriksa LifeDash. Tidak mengirim apa pun ke mana pun, dan tidak memakai dialog browser.</p>
 
-  <div id="js">JavaScript <b>belum berjalan</b> di halaman ini. Kalau tulisan ini tidak berubah dalam sedetik,
-    berarti penampil yang kamu pakai memblokir skrip — dan LifeDash pun tidak akan jalan di sini.</div>
-
-  <div class="kotak">
-    <b class="j">Dua langkah</b>
-    <p><b>1.</b> Tekan tombol hijau. Hasilnya langsung muncul di bawah tombol — tidak ada jendela pop-up.
-       <b>2.</b> Tutup aplikasi ini <i>sepenuhnya</i> (geser ke atas dari pengalih aplikasi), buka berkas ini lagi,
-       lalu baca kotak vonis.</p>
-    <button class="utama" id="tulis">Tulis penanda sekarang</button>
-    <div class="lapor" id="lapor">Belum ditekan.</div>
-    <button id="ulang">Hapus penanda &amp; mulai ulang</button>
+<!-- ─── HERO ─── -->
+<div class="hero">
+  <div class="wrap center">
+    <div class="logo">◆</div>
+    <div class="pill">Plan your 2027 · launch offer until 4 Jan</div>
+    <h1>Your schedule, money and goals —<br>in one file.</h1>
+    <p class="lead">
+      LifeDash is a complete personal dashboard that runs from a single HTML file.
+      No account. No subscription. No internet connection. Your data never leaves your device.
+    </p>
+    <div class="btns">
+      <a class="btn btn-primary" href="#pricing">Get LifeDash Pro — $19</a>
+      <a class="btn" href="#demo">Try the free version</a>
+    </div>
+    <div class="hero-shot"><img src="gambar/01-dashboard.png" alt="LifeDash dashboard showing tasks, upcoming events, transactions, goals and trades"></div>
   </div>
-
-  <div id="vonis"></div>
-
-  <h2>Rincian</h2>
-  <div class="hasil" id="hasil"></div>
 </div>
 
-<script>
-(function () {
-  'use strict';
-  var KUNCI = 'cekhp.penanda';
-  var hasil = document.getElementById('hasil');
-  var lapor = document.getElementById('lapor');
+<!-- ─── FAKTA ─── -->
+<section style="padding-top:46px">
+  <div class="wrap">
+    <div class="facts">
+      <div class="fact"><b>1 file</b><span>Download, double-click, done. Nothing to install.</span></div>
+      <div class="fact"><b>0 connections</b><span>No analytics, no fonts, no servers. Verifiably offline.</span></div>
+      <div class="fact"><b>One-time</b><span>Pay once, keep it forever. No renewals.</span></div>
+      <div class="fact"><b>Yours</b><span>Data lives on your device, in a file you control.</span></div>
+    </div>
+  </div>
+</section>
 
-  // Bukti pertama: skrip benar-benar jalan. Kalau pesan ini tidak berubah,
-  // penampilnya memblokir JavaScript dan semua hasil lain tidak berarti.
-  var js = document.getElementById('js');
-  js.style.background = 'var(--ok-sf)';
-  js.style.borderColor = 'var(--ok)';
-  js.innerHTML = 'JavaScript <b>berjalan</b>. Hasil di bawah ini bisa dipercaya.';
+<!-- ─── FITUR ─── -->
+<section style="background:var(--soft)">
+  <div class="wrap">
+    <div class="feat">
+      <div>
+        <div class="tagline">Trading Journal</div>
+        <h2>Find out which feeling costs you money</h2>
+        <p>Log entry, exit, size and fees — but also <em>why</em> you took the trade and how you felt taking it.
+           LifeDash then groups your results by emotion.</p>
+        <p>Most traders discover the same thing: the setups are fine, but the trades taken out of
+           revenge or FOMO quietly eat the profit the good ones earned.</p>
+      </div>
+      <img src="gambar/05-trading-stats.png" alt="Trading statistics with cumulative P&L curve and profit and loss grouped by emotion">
+    </div>
+  </div>
+</section>
 
-  function tulisBaris(nama, nilai, keadaan) {
-    var d = document.createElement('div');
-    d.className = 'baris' + (keadaan === true ? ' ya' : keadaan === false ? ' tidak' : '');
-    var n = document.createElement('div'); n.className = 'n'; n.textContent = nama;
-    var v = document.createElement('div'); v.className = 'v'; v.textContent = nilai;
-    d.appendChild(n); d.appendChild(v); hasil.appendChild(d);
-    return d;
-  }
+<section>
+  <div class="wrap">
+    <div class="feat flip">
+      <div>
+        <div class="tagline">Finance</div>
+        <h2>Know where the month actually went</h2>
+        <p>Log income and spending, set a monthly limit per category, and see six months of trend at a glance.
+           Rent, salary and subscriptions can repeat themselves automatically.</p>
+        <p>Nine currencies, including IDR, INR and MYR.</p>
+      </div>
+      <img src="gambar/02-finance-trends.png" alt="Six-month net trend chart with monthly income and expense table">
+    </div>
+  </div>
+</section>
 
-  function setLapor(kelas, judul, isi) {
-    lapor.className = 'lapor' + (kelas ? ' ' + kelas : '');
-    lapor.textContent = '';
-    var b = document.createElement('b'); b.textContent = judul;
-    var p = document.createElement('div'); p.textContent = isi;
-    lapor.appendChild(b); lapor.appendChild(p);
-  }
+<section style="background:var(--soft)">
+  <div class="wrap">
+    <div class="feat">
+      <div>
+        <div class="tagline">Schedule &amp; Goals</div>
+        <h2>The week ahead, and the year ahead</h2>
+        <p>Tasks with priorities and due dates, a full month calendar, and repeating tasks that
+           create the next one the moment you tick them off.</p>
+        <p>Give each goal a target date and a number to reach, then break it into small steps —
+           progress updates itself.</p>
+      </div>
+      <img src="gambar/07-calendar.png" alt="Month calendar showing events and task due dates">
+    </div>
+  </div>
+</section>
 
-  /* ── Vonis: apakah penanda sesi sebelumnya selamat? ── */
-  var lama = null, galatBaca = null;
-  try { lama = localStorage.getItem(KUNCI); } catch (e) { galatBaca = e.name + ': ' + e.message; }
+<section>
+  <div class="wrap">
+    <div class="feat flip">
+      <div>
+        <div class="tagline">Light &amp; dark · EN &amp; ID</div>
+        <h2>Comfortable at 6am and at midnight</h2>
+        <p>A proper dark theme, not an inverted filter. Available in English and Bahasa Indonesia.</p>
+        <p>It asks your name the first time you open it, then greets you by it — a small thing, but it
+           stops feeling like a spreadsheet and starts feeling like yours. The name never leaves your device.</p>
+        <p><strong>On Android it just works:</strong> open the file in Chrome and it remembers everything, the same as on a computer. Tested on a real device.</p>
+        <p><strong>On iPhone it takes one extra step</strong>, and I would rather say so now than after you buy. iOS has no way to open a local HTML file in Safari — it shows a preview that throws storage away, so nothing you type would be kept. Put the file on a free static host instead (drag-and-drop, no coding), open that address in Safari, then <strong>Add to Home Screen</strong>. You get a real app icon and your data is kept. The guide walks you through it.</p>
+      </div>
+      <img src="gambar/08-dashboard-dark.png" alt="LifeDash in dark theme">
+    </div>
+  </div>
+</section>
 
-  var v = document.createElement('div');
-  var bj = document.createElement('b'); bj.className = 'j';
-  var isi = document.createElement('div');
-  if (lama) {
-    v.className = 'vonis ya';
-    bj.textContent = 'Penyimpanan BERTAHAN';
-    isi.textContent = 'Penanda dari sesi sebelumnya masih ada: ' + lama
-      + '. Artinya LifeDash bisa menyimpan data di HP ini, dengan cara membukanya seperti sekarang.';
-  } else if (galatBaca) {
-    v.className = 'vonis tidak';
-    bj.textContent = 'Penyimpanan DITOLAK browser';
-    isi.textContent = 'Membaca penyimpanan saja sudah gagal — ' + galatBaca
-      + '. Ini bukan soal data terhapus: browser memang tidak mengizinkannya di sini.';
-  } else {
-    v.className = 'vonis';
-    bj.textContent = 'Belum ada penanda';
-    isi.textContent = 'Kalau kamu belum menekan tombol hijau, ini wajar. '
-      + 'Kalau kamu SUDAH menekannya lalu menutup dan membuka ulang berkas ini, '
-      + 'berarti penyimpanannya tidak bertahan.';
-  }
-  v.appendChild(bj); v.appendChild(isi);
-  document.getElementById('vonis').appendChild(v);
+<!-- ─── PRIVASI ─── -->
+<section style="background:var(--soft)">
+  <div class="wrap center">
+    <h2>It genuinely cannot phone home</h2>
+    <p class="lead">
+      LifeDash has no API keys, no fonts loaded from the web, no analytics and no update checks.
+      Open it on a plane and it behaves exactly the same. You can disconnect your machine and verify that yourself.
+    </p>
+    <div class="note" style="text-align:left;max-width:720px;margin-left:auto;margin-right:auto">
+      <h3>Where your data is kept — plainly</h3>
+      <p>LifeDash saves into your browser's local storage, and can also save into a real file on your
+         computer that you pick. Linking that file is the recommended first step: after that, every change
+         is written to it automatically, so clearing your browser cannot lose your work. If it ever is
+         cleared, LifeDash finds that file on the next open and offers to restore from it in one click.
+         The app reminds you if you have not backed up recently.</p>
+      <p>Backing up and restoring are in <b>every</b> version, including free Lite. Protecting your own
+         work is not something worth charging for.</p>
+    </div>
+  </div>
+</section>
 
-  /* ── Rincian ── */
-  tulisBaris('Cara berkas dibuka', location.protocol, location.protocol === 'file:' ? null : true);
-  tulisBaris('Alamat', location.href.slice(0, 120));
+<!-- ─── HARGA ─── -->
+<section id="pricing">
+  <div class="wrap">
+    <div class="center">
+      <h2>Pay once. Keep it forever.</h2>
+      <p class="lead">Launch pricing until 4 January 2027.</p>
+    </div>
 
-  var ua = navigator.userAgent;
-  var dalamApp = /(FBAN|FBAV|Instagram|Line|Twitter|WhatsApp|MicroMessenger|GSA)/i.test(ua);
-  tulisBaris('Penampil dalam aplikasi lain?',
-    dalamApp ? 'YA — ini bukan Safari penuh' : 'Tidak terdeteksi', !dalamApp);
-  tulisBaris('Ditambahkan ke layar utama?', navigator.standalone === true ? 'Ya' : 'Tidak');
+    <div class="plans">
+      <div class="plan">
+        <h3>Lite</h3>
+        <div class="price">Free<small> &nbsp;pay what you want</small></div>
+        <ul>
+          <li>Dashboard</li>
+          <li>Tasks, events &amp; month calendar</li>
+          <li>Repeating tasks</li>
+          <li>Basic income &amp; expense log</li>
+          <li>Notes, with quick capture on the home screen</li>
+          <li>Backup to a file — and restore it</li>
+          <li class="no">Goals, Trading, watchlist</li>
+          <li class="no">Dark theme, charts, CSV</li>
+        </ul>
+        <a class="btn btn-primary" href="demo/">Try it now in your browser</a>
+      </div>
 
-  var lsOk = false, lsPesan = '';
-  try {
-    localStorage.setItem('cekhp.coba', '1');
-    lsOk = localStorage.getItem('cekhp.coba') === '1';
-    localStorage.removeItem('cekhp.coba');
-    lsPesan = lsOk ? 'Bisa ditulis dan dibaca dalam sesi ini' : 'Ditulis tapi terbaca kosong';
-  } catch (e) { lsPesan = e.name + ': ' + e.message; }
-  tulisBaris('localStorage — yang dipakai LifeDash', lsPesan, lsOk);
+      <div class="plan best">
+        <span class="badge">Everything included</span>
+        <h3>Pro</h3>
+        <div class="price">$19<span class="was">$29</span></div>
+        <ul>
+          <li>Everything in Lite</li>
+          <li>Goals with steps &amp; progress</li>
+          <li>Trading Journal + full statistics</li>
+          <li>Notes &amp; watchlist</li>
+          <li>Budgets, category breakdown, 6-month trends</li>
+          <li>Repeating transactions</li>
+          <li>Dark theme · English &amp; Bahasa Indonesia</li>
+          <li>CSV export for spreadsheets</li>
+          <li>Free updates</li>
+        </ul>
+        <a class="btn btn-primary" href="demo/">Try the free version first</a>
+      </div>
 
-  var ssOk = false, ssPesan = '';
-  try {
-    sessionStorage.setItem('c', '1'); ssOk = sessionStorage.getItem('c') === '1'; sessionStorage.removeItem('c');
-    ssPesan = ssOk ? 'Bisa' : 'Tidak';
-  } catch (e) { ssPesan = e.name + ': ' + e.message; }
-  tulisBaris('sessionStorage', ssPesan, ssOk);
+      <div class="plan">
+        <h3>Trading Journal</h3>
+        <div class="price">$12<span class="was">$19</span></div>
+        <ul>
+          <li>Trading Journal + full statistics</li>
+          <li>P&amp;L grouped by emotion</li>
+          <li>Cumulative P&amp;L curve</li>
+          <li>Market Notes &amp; watchlist</li>
+          <li>Dark theme · EN &amp; ID</li>
+          <li>CSV export for spreadsheets</li>
+          <li class="no">Schedule, Finance, Goals</li>
+        </ul>
+        <a class="btn" href="demo/">Try the free version first</a>
+      </div>
+    </div>
 
-  // Dialog bawaan: inilah yang kemarin membuat tombol hapus LifeDash diam saja.
-  tulisBaris('Dialog bawaan browser (alert/confirm)',
-    typeof window.alert === 'function' ? 'Ada fungsinya — tapi belum tentu tampil' : 'Tidak ada');
+    <div class="note">
+      <h3>Bought the Trading Journal and want the rest?</h3>
+      <p>You get a $12 discount code for Pro — the full amount you already paid. You never pay twice for the same thing.</p>
+    </div>
+  </div>
+</section>
 
-  tulisBaris('Cookie', navigator.cookieEnabled ? 'Diizinkan' : 'Diblokir', navigator.cookieEnabled);
-  tulisBaris('Simpan ke berkas (File System Access)',
-    ('showSaveFilePicker' in window) ? 'Didukung' : 'Tidak didukung — wajar di iPhone',
-    ('showSaveFilePicker' in window) ? true : null);
+<!-- ─── FAQ ─── -->
+<section id="demo" style="background:var(--soft)">
+  <div class="wrap">
+    <h2 class="center" style="margin-bottom:28px">Questions people actually ask</h2>
+    <div class="faq">
+      <details open>
+        <summary>Does it work on a phone?</summary>
+        <p><strong>Android:</strong> yes, directly. Open the file in Chrome and it keeps your data exactly
+           like it does on a computer. Nothing else to set up.</p>
+        <p><strong>iPhone and iPad:</strong> yes, but not by opening the file. iOS gives you no way to open
+           a local HTML file in Safari — it shows a preview that discards all storage the moment you close
+           it, so nothing would be kept. The route that works: put the file on a free static host (Netlify
+           and Cloudflare Pages both let you drag and drop, no coding), open that web address in Safari,
+           and use <em>Add to Home Screen</em>. It then behaves like an installed app and remembers your
+           data. All three were tested on real devices.</p>
+        <p>On a computer none of this applies — double-click the file and you are done.</p>
+        <p>One more thing, and it catches people out: <strong>do not use a private browsing tab</strong>.
+           Private tabs throw away storage when you close them — for every website, not just this one.</p>
+      </details>
+      <details>
+        <summary>Does it sync between my laptop and my phone?</summary>
+        <p>No, and I would rather say so plainly. There is no account and no cloud, because that is what
+           keeps it private and free of subscriptions. To move your data, download a backup on one device
+           and import it on the other. If automatic sync across devices is essential to you, LifeDash is
+           probably not the right fit.</p>
+      </details>
+      <details>
+        <summary>What happens if I clear my browser data?</summary>
+        <p>If you linked a file on your computer, LifeDash notices on the next open: instead of the
+           first-run screen it shows <em>"Your data file is still here"</em> with the file's name and a
+           <em>Restore my data</em> button. One click and everything is back — tasks, money, settings,
+           even your name. If you never linked a file and never downloaded a backup, the data in that
+           browser is gone. This is why LifeDash warns you on first run, reminds you when you have not
+           backed up, and keeps backing up to one click.</p>
+      </details>
+      <details>
+        <summary>If I move or rename the file, do I lose everything?</summary>
+        <p>No. Your data is tied to your browser, not to the file's location, so you can move it or rename
+           it freely. Tested on Chrome and Edge.</p>
+      </details>
+      <details>
+        <summary>Which browsers work?</summary>
+        <p>Chrome, Edge, Brave, Firefox and Safari all run LifeDash. Saving directly into a file you pick
+           needs Chrome, Edge or Brave; on Firefox and Safari you use the one-click "Download a backup"
+           button instead. Avoid private/incognito windows — browsers throw that storage away when you close them.</p>
+      </details>
+      <details>
+        <summary>Is this a Notion template?</summary>
+        <p>No. It is a self-contained application. Nothing to set up, no account to create, and it keeps
+           working even if a company disappears.</p>
+      </details>
+      <details>
+        <summary>Do I need to be a trader to find it useful?</summary>
+        <p>Not at all. If you never open the Trading tab, Pro is still a schedule, finance and goals
+           dashboard. If you only want the journal, buy that on its own for $12.</p>
+      </details>
+      <details>
+        <summary>Will there be updates?</summary>
+        <p>Yes, and they are free for Pro and Trading Journal buyers. Since the product is a file you own,
+           an update simply means downloading the newer file — your data carries over.</p>
+      </details>
+      <details>
+        <summary>Can I get a refund?</summary>
+        <p>Yes. Try the free Lite version first to see whether the approach suits you. If you buy and it
+           does not fit, ask within 14 days and you get your money back.</p>
+      </details>
+    </div>
+  </div>
+</section>
 
-  var barisIdb = tulisBaris('IndexedDB', 'memeriksa…');
-  try {
-    var req = indexedDB.open('cekhp', 1);
-    req.onsuccess = function () {
-      barisIdb.className = 'baris ya'; barisIdb.lastChild.textContent = 'Bisa dibuka';
-      try { req.result.close(); } catch (e) {}
-    };
-    req.onerror = function () {
-      barisIdb.className = 'baris tidak'; barisIdb.lastChild.textContent = 'Gagal dibuka';
-    };
-  } catch (e) {
-    barisIdb.className = 'baris tidak'; barisIdb.lastChild.textContent = e.name + ': ' + e.message;
-  }
+<footer>
+  <div class="wrap">
+    LifeDash by DashForge · Made for people who would rather own their tools than rent them.
+  </div>
+</footer>
 
-  tulisBaris('Perangkat', ua.slice(0, 150));
-
-  /* ── Tombol: semua laporan di halaman, TIDAK memakai alert ── */
-  document.getElementById('tulis').onclick = function () {
-    var cap = new Date().toLocaleString();
-    try {
-      localStorage.setItem(KUNCI, cap);
-      var balik = localStorage.getItem(KUNCI);
-      if (balik === cap) {
-        setLapor('ya', 'Penanda tertulis: ' + cap,
-          'Sekarang tutup aplikasi ini sepenuhnya, lalu buka berkas ini lagi dan baca kotak vonis di bawah.');
-      } else {
-        setLapor('tidak', 'Ditulis tapi terbaca kosong',
-          'Penyimpanan menerima perintahnya lalu membuangnya seketika.');
-      }
-    } catch (e) {
-      setLapor('tidak', 'GAGAL menulis — ' + e.name,
-        e.message + ' · Browser ini tidak mengizinkan penyimpanan di sini.');
-    }
-  };
-
-  document.getElementById('ulang').onclick = function () {
-    try { localStorage.removeItem(KUNCI); } catch (e) {}
-    location.reload();
-  };
-})();
-</script>
 </body>
 </html>

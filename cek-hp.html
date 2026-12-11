@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cek Penyimpanan HP</title>
+<style>
+  :root {
+    --bg:#F6F7F5; --surface:#fff; --ink:#16211D; --muted:#5A6862; --line:#DFE4E0;
+    --ok:#0F6B4F; --ok-sf:#E4F1EB; --no:#B3400A; --no-sf:#FBEDE4;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg:#0D1411; --surface:#141E19; --ink:#E7EFEA; --muted:#94A39B; --line:#263430;
+    --ok:#4FD6A0; --ok-sf:#133025; --no:#F79A63; --no-sf:#302015; color-scheme: dark; } }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); padding:18px 16px calc(34px + env(safe-area-inset-bottom,0px));
+    font:400 15px/1.55 -apple-system,system-ui,"Segoe UI",sans-serif; }
+  .w { max-width:620px; margin:0 auto; }
+  h1 { font-size:21px; font-weight:800; letter-spacing:-.02em; }
+  .lead { color:var(--muted); font-size:14px; margin:8px 0 16px; }
+  .kotak { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:15px 16px; margin-bottom:14px; }
+  .kotak b.j { display:block; margin-bottom:7px; font-size:14.5px; }
+  .kotak p { font-size:13.5px; color:var(--muted); }
+  button { font:600 16px/1 inherit; padding:15px 18px; border-radius:10px; border:1px solid var(--line);
+    background:var(--surface); color:var(--ink); width:100%; margin-top:11px; }
+  button.utama { background:var(--ok); border-color:var(--ok); color:#fff; }
+  .lapor { border-radius:11px; padding:14px 15px; margin-top:12px; font-size:14px; line-height:1.55;
+    border:1px solid var(--line); background:var(--surface); }
+  .lapor.ya { background:var(--ok-sf); border-color:var(--ok); }
+  .lapor.tidak { background:var(--no-sf); border-color:var(--no); }
+  .lapor b { display:block; margin-bottom:5px; font-size:15px; }
+  .hasil { display:grid; gap:7px; }
+  .baris { background:var(--surface); border:1px solid var(--line); border-left:4px solid var(--line);
+    border-radius:9px; padding:11px 13px; }
+  .baris.ya { border-left-color:var(--ok); background:var(--ok-sf); }
+  .baris.tidak { border-left-color:var(--no); background:var(--no-sf); }
+  .baris .n { font-weight:650; font-size:14px; }
+  .baris .v { font-size:12.5px; color:var(--muted); margin-top:3px; word-break:break-word; }
+  .vonis { border-radius:12px; padding:16px; margin:14px 0; font-size:14.5px; line-height:1.6;
+    border:1px solid var(--line); background:var(--surface); }
+  .vonis.ya { background:var(--ok-sf); border-color:var(--ok); }
+  .vonis.tidak { background:var(--no-sf); border-color:var(--no); }
+  .vonis b.j { display:block; margin-bottom:6px; font-size:16.5px; }
+  h2 { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:22px 0 10px; }
+  #js { font-size:13px; padding:11px 13px; border-radius:9px; margin-bottom:14px;
+    background:var(--no-sf); border:1px solid var(--no); }
+</style>
+</head>
+<body>
+<div class="w">
+  <h1>Cek penyimpanan di HP</h1>
+  <p class="lead">Alat pemeriksa LifeDash. Tidak mengirim apa pun ke mana pun, dan tidak memakai dialog browser.</p>
+
+  <div id="js">JavaScript <b>belum berjalan</b> di halaman ini. Kalau tulisan ini tidak berubah dalam sedetik,
+    berarti penampil yang kamu pakai memblokir skrip — dan LifeDash pun tidak akan jalan di sini.</div>
+
+  <div class="kotak">
+    <b class="j">Dua langkah</b>
+    <p><b>1.</b> Tekan tombol hijau. Hasilnya langsung muncul di bawah tombol — tidak ada jendela pop-up.
+       <b>2.</b> Tutup aplikasi ini <i>sepenuhnya</i> (geser ke atas dari pengalih aplikasi), buka berkas ini lagi,
+       lalu baca kotak vonis.</p>
+    <button class="utama" id="tulis">Tulis penanda sekarang</button>
+    <div class="lapor" id="lapor">Belum ditekan.</div>
+    <button id="ulang">Hapus penanda &amp; mulai ulang</button>
+  </div>
+
+  <div id="vonis"></div>
+
+  <h2>Rincian</h2>
+  <div class="hasil" id="hasil"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var KUNCI = 'cekhp.penanda';
+  var hasil = document.getElementById('hasil');
+  var lapor = document.getElementById('lapor');
+
+  // Bukti pertama: skrip benar-benar jalan. Kalau pesan ini tidak berubah,
+  // penampilnya memblokir JavaScript dan semua hasil lain tidak berarti.
+  var js = document.getElementById('js');
+  js.style.background = 'var(--ok-sf)';
+  js.style.borderColor = 'var(--ok)';
+  js.innerHTML = 'JavaScript <b>berjalan</b>. Hasil di bawah ini bisa dipercaya.';
+
+  function tulisBaris(nama, nilai, keadaan) {
+    var d = document.createElement('div');
+    d.className = 'baris' + (keadaan === true ? ' ya' : keadaan === false ? ' tidak' : '');
+    var n = document.createElement('div'); n.className = 'n'; n.textContent = nama;
+    var v = document.createElement('div'); v.className = 'v'; v.textContent = nilai;
+    d.appendChild(n); d.appendChild(v); hasil.appendChild(d);
+    return d;
+  }
+
+  function setLapor(kelas, judul, isi) {
+    lapor.className = 'lapor' + (kelas ? ' ' + kelas : '');
+    lapor.textContent = '';
+    var b = document.createElement('b'); b.textContent = judul;
+    var p = document.createElement('div'); p.textContent = isi;
+    lapor.appendChild(b); lapor.appendChild(p);
+  }
+
+  /* ── Vonis: apakah penanda sesi sebelumnya selamat? ── */
+  var lama = null, galatBaca = null;
+  try { lama = localStorage.getItem(KUNCI); } catch (e) { galatBaca = e.name + ': ' + e.message; }
+
+  var v = document.createElement('div');
+  var bj = document.createElement('b'); bj.className = 'j';
+  var isi = document.createElement('div');
+  if (lama) {
+    v.className = 'vonis ya';
+    bj.textContent = 'Penyimpanan BERTAHAN';
+    isi.textContent = 'Penanda dari sesi sebelumnya masih ada: ' + lama
+      + '. Artinya LifeDash bisa menyimpan data di HP ini, dengan cara membukanya seperti sekarang.';
+  } else if (galatBaca) {
+    v.className = 'vonis tidak';
+    bj.textContent = 'Penyimpanan DITOLAK browser';
+    isi.textContent = 'Membaca penyimpanan saja sudah gagal — ' + galatBaca
+      + '. Ini bukan soal data terhapus: browser memang tidak mengizinkannya di sini.';
+  } else {
+    v.className = 'vonis';
+    bj.textContent = 'Belum ada penanda';
+    isi.textContent = 'Kalau kamu belum menekan tombol hijau, ini wajar. '
+      + 'Kalau kamu SUDAH menekannya lalu menutup dan membuka ulang berkas ini, '
+      + 'berarti penyimpanannya tidak bertahan.';
+  }
+  v.appendChild(bj); v.appendChild(isi);
+  document.getElementById('vonis').appendChild(v);
+
+  /* ── Rincian ── */
+  tulisBaris('Cara berkas dibuka', location.protocol, location.protocol === 'file:' ? null : true);
+  tulisBaris('Alamat', location.href.slice(0, 120));
+
+  var ua = navigator.userAgent;
+  var dalamApp = /(FBAN|FBAV|Instagram|Line|Twitter|WhatsApp|MicroMessenger|GSA)/i.test(ua);
+  tulisBaris('Penampil dalam aplikasi lain?',
+    dalamApp ? 'YA — ini bukan Safari penuh' : 'Tidak terdeteksi', !dalamApp);
+  tulisBaris('Ditambahkan ke layar utama?', navigator.standalone === true ? 'Ya' : 'Tidak');
+
+  var lsOk = false, lsPesan = '';
+  try {
+    localStorage.setItem('cekhp.coba', '1');
+    lsOk = localStorage.getItem('cekhp.coba') === '1';
+    localStorage.removeItem('cekhp.coba');
+    lsPesan = lsOk ? 'Bisa ditulis dan dibaca dalam sesi ini' : 'Ditulis tapi terbaca kosong';
+  } catch (e) { lsPesan = e.name + ': ' + e.message; }
+  tulisBaris('localStorage — yang dipakai LifeDash', lsPesan, lsOk);
+
+  var ssOk = false, ssPesan = '';
+  try {
+    sessionStorage.setItem('c', '1'); ssOk = sessionStorage.getItem('c') === '1'; sessionStorage.removeItem('c');
+    ssPesan = ssOk ? 'Bisa' : 'Tidak';
+  } catch (e) { ssPesan = e.name + ': ' + e.message; }
+  tulisBaris('sessionStorage', ssPesan, ssOk);
+
+  // Dialog bawaan: inilah yang kemarin membuat tombol hapus LifeDash diam saja.
+  tulisBaris('Dialog bawaan browser (alert/confirm)',
+    typeof window.alert === 'function' ? 'Ada fungsinya — tapi belum tentu tampil' : 'Tidak ada');
+
+  tulisBaris('Cookie', navigator.cookieEnabled ? 'Diizinkan' : 'Diblokir', navigator.cookieEnabled);
+  tulisBaris('Simpan ke berkas (File System Access)',
+    ('showSaveFilePicker' in window) ? 'Didukung' : 'Tidak didukung — wajar di iPhone',
+    ('showSaveFilePicker' in window) ? true : null);
+
+  var barisIdb = tulisBaris('IndexedDB', 'memeriksa…');
+  try {
+    var req = indexedDB.open('cekhp', 1);
+    req.onsuccess = function () {
+      barisIdb.className = 'baris ya'; barisIdb.lastChild.textContent = 'Bisa dibuka';
+      try { req.result.close(); } catch (e) {}
+    };
+    req.onerror = function () {
+      barisIdb.className = 'baris tidak'; barisIdb.lastChild.textContent = 'Gagal dibuka';
+    };
+  } catch (e) {
+    barisIdb.className = 'baris tidak'; barisIdb.lastChild.textContent = e.name + ': ' + e.message;
+  }
+
+  tulisBaris('Perangkat', ua.slice(0, 150));
+
+  /* ── Tombol: semua laporan di halaman, TIDAK memakai alert ── */
+  document.getElementById('tulis').onclick = function () {
+    var cap = new Date().toLocaleString();
+    try {
+      localStorage.setItem(KUNCI, cap);
+      var balik = localStorage.getItem(KUNCI);
+      if (balik === cap) {
+        setLapor('ya', 'Penanda tertulis: ' + cap,
+          'Sekarang tutup aplikasi ini sepenuhnya, lalu buka berkas ini lagi dan baca kotak vonis di bawah.');
+      } else {
+        setLapor('tidak', 'Ditulis tapi terbaca kosong',
+          'Penyimpanan menerima perintahnya lalu membuangnya seketika.');
+      }
+    } catch (e) {
+      setLapor('tidak', 'GAGAL menulis — ' + e.name,
+        e.message + ' · Browser ini tidak mengizinkan penyimpanan di sini.');
+    }
+  };
+
+  document.getElementById('ulang').onclick = function () {
+    try { localStorage.removeItem(KUNCI); } catch (e) {}
+    location.reload();
+  };
+})();
+</script>
+</body>
+</html>

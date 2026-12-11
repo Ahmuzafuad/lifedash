@@ -1,0 +1,2591 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Personal life dashboard — schedule, finance, goals and trading journal in one offline file.">
+<meta name="robots" content="noindex">
+<title>Demo · LifeDash Lite</title>
+<style>/* ════════════════════════════════════════════════════════════════════
+   LifeDash — gaya tunggal. Semua warna lewat variabel agar tema
+   terang/gelap cukup menukar satu atribut di <html>.
+   ════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --bg:        #F6F7F9;
+  --surface:   #FFFFFF;
+  --raised:    #F1F3F6;
+  --border:    #E3E7EC;
+  --border-sm: #EEF1F4;
+  --text:      #111827;
+  --muted:     #5B6472;
+  --faint:     #8B95A4;
+
+  --accent:    #4F46E5;
+  --accent-dk: #4338CA;
+  --accent-sf: #EEF0FE;
+  --pos:       #059669;
+  --pos-sf:    #E7F6F1;
+  --neg:       #DC2626;
+  --neg-sf:    #FDECEC;
+  --warn:      #B45309;
+  --warn-sf:   #FDF3E3;
+
+  --r:    12px;
+  --r-sm: 9px;
+  --shadow:    0 1px 2px rgba(16,24,40,.05), 0 6px 20px rgba(16,24,40,.05);
+  --shadow-lg: 0 12px 40px rgba(16,24,40,.16);
+  --nav-w: 232px;
+}
+
+[data-theme="dark"] {
+  --bg:        #0E1116;
+  --surface:   #161B22;
+  --raised:    #1D232C;
+  --border:    #2A313B;
+  --border-sm: #222932;
+  --text:      #E8EDF3;
+  --muted:     #9BA6B4;
+  --faint:     #6E7987;
+
+  --accent:    #818CF8;
+  --accent-dk: #A5B0FC;
+  --accent-sf: #1E2340;
+  --pos:       #34D399;
+  --pos-sf:    #12302A;
+  --neg:       #F87171;
+  --neg-sf:    #3A1D1D;
+  --warn:      #FBBF24;
+  --warn-sf:   #332611;
+  --shadow:    0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.3);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,.55);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 400 14px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+/* ── Kerangka ──────────────────────────────────────────────────────── */
+.app { display: block; min-height: 100vh; }
+
+.nav {
+  position: fixed; inset: 0 auto 0 0; width: var(--nav-w); z-index: 40;
+  display: flex; flex-direction: column;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 20px 0 14px;
+}
+.nav-brand { display: flex; align-items: center; gap: 11px; padding: 0 18px 20px; }
+.nav-logo {
+  width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-dk));
+  color: #fff; display: grid; place-items: center; font-size: 15px;
+}
+.nav-brand-text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.nav-brand-text strong { font-size: 14.5px; font-weight: 700; letter-spacing: -.01em; }
+.nav-brand-text small { font-size: 11px; color: var(--faint); }
+
+.nav-items { flex: 1; padding: 0 10px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border: 0; border-radius: var(--r-sm);
+  background: transparent; color: var(--muted);
+  font-size: 13.5px; font-weight: 500; cursor: pointer; text-align: left; width: 100%;
+  transition: background .14s, color .14s;
+}
+.nav-item:hover { background: var(--raised); color: var(--text); }
+.nav-item.on { background: var(--accent); color: #fff; font-weight: 600; }
+.nav-item .ico { font-size: 15px; width: 18px; text-align: center; flex-shrink: 0; }
+.nav-item .lbl-pendek { display: none; }   /* hanya dipakai di bilah bawah HP */
+
+.nav-foot { padding: 10px 16px 0; border-top: 1px solid var(--border-sm); display: flex; gap: 8px; }
+
+.main { margin-left: var(--nav-w); min-height: 100vh; display: flex; flex-direction: column; }
+.view { flex: 1; padding: 26px 30px; max-width: 1180px; width: 100%; }
+.foot { padding: 14px 30px 22px; font-size: 11.5px; color: var(--faint); }
+
+/* ── Judul halaman ─────────────────────────────────────────────────── */
+.head { margin-bottom: 20px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.head h1 { font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
+.head p { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ── Kartu & panel ─────────────────────────────────────────────────── */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 16px 18px; box-shadow: var(--shadow);
+}
+.card + .card { margin-top: 14px; }
+.card h2 { font-size: 14px; font-weight: 650; margin-bottom: 12px; letter-spacing: -.01em; }
+.card h2 .sub { font-weight: 400; color: var(--faint); font-size: 12px; margin-left: 6px; }
+
+.grid { display: grid; gap: 14px; }
+.grid-2 { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
+.grid-3 { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.grid-4 { grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); }
+
+/* ── Statistik ─────────────────────────────────────────────────────── */
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 16px; }
+.stat-l { font-size: 11px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: .04em; }
+.stat-v { font-size: 22px; font-weight: 700; margin-top: 5px; letter-spacing: -.02em; }
+.stat-s { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+
+/* ── Tombol ────────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 8px 14px; border-radius: var(--r-sm);
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font-size: 13px; font-weight: 550; cursor: pointer;
+  transition: background .14s, border-color .14s, opacity .14s;
+}
+.btn:hover { background: var(--raised); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-dk); border-color: var(--accent-dk); }
+.btn-danger { color: var(--neg); border-color: transparent; background: transparent; }
+.btn-danger:hover { background: var(--neg-sf); }
+/* Di dialog konfirmasi tombol merah adalah AKSI utama, jadi harus tegas —
+   bukan sekadar teks merah seperti tombol × di dalam daftar. */
+.btn-danger-solid { background: var(--neg); border-color: var(--neg); color: #fff; }
+.btn-danger-solid:hover { filter: brightness(.93); }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.icon-btn {
+  width: 32px; height: 32px; border-radius: var(--r-sm); border: 1px solid var(--border);
+  background: var(--surface); cursor: pointer; display: grid; place-items: center; font-size: 14px;
+}
+.icon-btn:hover { background: var(--raised); }
+
+/* ── Isian form ────────────────────────────────────────────────────── */
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field > label { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+input, select, textarea {
+  width: 100%; padding: 8px 11px;
+  border: 1px solid var(--border); border-radius: var(--r-sm);
+  background: var(--surface); color: var(--text); font-size: 13.5px; outline: none;
+  transition: border-color .14s, box-shadow .14s;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-sf);
+}
+textarea { resize: vertical; min-height: 68px; line-height: 1.5; }
+input[type="checkbox"] { width: auto; accent-color: var(--accent); }
+.form-row { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+
+/* PENTING — kolom tanggal/jam jebol keluar dialog di iPhone (dilaporkan
+   18 Nov 2026, terlihat pada New note, New event, New transaction, New goal
+   dan Log trade). Dua sebab bertumpuk:
+
+   1. WebKit memberi kontrol date/time bawaannya lebar intrinsik sendiri dan
+      MENGABAIKAN `width:100%`. Harus dimatikan dengan `appearance:none`.
+   2. Anak sebuah grid punya `min-width:auto`, jadi ia menolak menyusut lebih
+      kecil dari lebar intrinsiknya dan meluber ke kolom sebelahnya.
+
+   Di Chrome desktop kontrolnya kebetulan cukup sempit, jadi bug ini tidak
+   pernah muncul di sana — jangan uji hanya di desktop. */
+.form-row > *, .field { min-width: 0; }
+input, select, textarea { max-width: 100%; }
+
+input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; min-width: 0;
+  line-height: 1.55; min-height: calc(1.55em + 18px);   /* appearance:none bisa membuat kotak kosong kehilangan tinggi */
+  text-align: left;
+}
+/* iOS menengahkan nilainya dan memberi lebar sendiri pada bagian nilai */
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value,
+input[type="datetime-local"]::-webkit-date-and-time-value {
+  text-align: left; min-width: 0; margin: 0;
+}
+input::-webkit-calendar-picker-indicator { margin-left: 0; flex-shrink: 0; }
+
+/* ── Daftar ────────────────────────────────────────────────────────── */
+.row {
+  display: flex; align-items: center; gap: 11px;
+  padding: 9px 11px; border-radius: var(--r-sm);
+  background: var(--raised); border: 1px solid var(--border-sm);
+}
+.row + .row { margin-top: 6px; }
+.row-main { flex: 1; min-width: 0; }
+.row-t { font-size: 13.5px; font-weight: 550; }
+.row-s { font-size: 11.5px; color: var(--faint); margin-top: 1px; }
+.row-v { font-size: 13.5px; font-weight: 650; white-space: nowrap; }
+
+/* ── Label kecil ───────────────────────────────────────────────────── */
+.tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 20px;
+  font-size: 10.5px; font-weight: 650; white-space: nowrap;
+}
+.tag-pos { background: var(--pos-sf); color: var(--pos); }
+.tag-neg { background: var(--neg-sf); color: var(--neg); }
+.tag-warn { background: var(--warn-sf); color: var(--warn); }
+.tag-accent { background: var(--accent-sf); color: var(--accent); }
+.tag-mute { background: var(--raised); color: var(--muted); }
+
+.pos { color: var(--pos); }
+.neg { color: var(--neg); }
+
+/* ── Tab ───────────────────────────────────────────────────────────── */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px; flex-wrap: wrap; }
+.tab {
+  padding: 8px 13px; border: 0; background: transparent; color: var(--muted);
+  font-size: 13px; font-weight: 550; cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.tab:hover { color: var(--text); }
+.tab.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 650; }
+
+/* ── Bilah kemajuan ────────────────────────────────────────────────── */
+.bar { height: 7px; background: var(--raised); border-radius: 6px; overflow: hidden; }
+.bar > i { display: block; height: 100%; border-radius: 6px; background: var(--accent); transition: width .45s ease; }
+
+/* ── Tabel ─────────────────────────────────────────────────────────── */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th {
+  text-align: left; padding: 8px 9px; border-bottom: 1px solid var(--border);
+  font-size: 10.5px; font-weight: 650; color: var(--faint);
+  text-transform: uppercase; letter-spacing: .04em; white-space: nowrap;
+}
+td { padding: 8px 9px; border-bottom: 1px solid var(--border-sm); white-space: nowrap; }
+th.r, td.r { text-align: right; }
+tbody tr:hover { background: var(--raised); }
+
+/* ── Keadaan kosong ────────────────────────────────────────────────── */
+.empty { text-align: center; padding: 34px 18px; color: var(--faint); }
+.empty .ico { font-size: 28px; display: block; margin-bottom: 8px; opacity: .65; }
+.empty p { font-size: 13px; }
+
+/* ── Modal ─────────────────────────────────────────────────────────── */
+.modal-bg {
+  position: fixed; inset: 0; z-index: 90; padding: 18px;
+  background: rgba(16,24,40,.45); backdrop-filter: blur(2px);
+  display: flex; align-items: center; justify-content: center;
+}
+.modal {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: var(--shadow-lg); width: 100%; max-width: 460px;
+  max-height: 88vh; overflow-y: auto; padding: 20px;
+}
+.modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 12px; }
+.modal-head h3 { font-size: 15.5px; font-weight: 680; }
+.modal-body { display: grid; gap: 11px; }
+.modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+
+/* ── Toast ─────────────────────────────────────────────────────────── */
+.toast-root { position: fixed; z-index: 95; bottom: 18px; left: 50%; transform: translateX(-50%); display: grid; gap: 8px; }
+.toast {
+  padding: 9px 16px; border-radius: 20px; font-size: 13px; font-weight: 550;
+  background: var(--text); color: var(--surface); box-shadow: var(--shadow-lg);
+  animation: pop .22s ease;
+}
+@keyframes pop { from { opacity: 0; transform: translateY(8px); } }
+
+/* ── Layar sambutan ────────────────────────────────────────────────── */
+/* PENTING: kartunya bisa lebih tinggi dari layar HP (blok pemulihan + kolom
+   nama). `display:grid; place-items:center` akan memotong bagian atas tanpa
+   bisa digeser. Pola `flex` + `margin:auto` tetap memusatkan saat muat, dan
+   bisa digeser ke dua arah saat tidak muat. */
+.welcome { position: fixed; inset: 0; z-index: 100; display: flex; padding: 20px; background: var(--bg); overflow-y: auto; }
+.welcome-card { max-width: 430px; width: 100%; margin: auto; text-align: center; }
+.welcome-logo {
+  width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 16px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-dk));
+  color: #fff; display: grid; place-items: center; font-size: 24px;
+}
+.welcome-card h1 { font-size: 25px; font-weight: 720; letter-spacing: -.025em; }
+.welcome-sub { color: var(--muted); font-size: 14px; margin-top: 7px; }
+.welcome-points { display: grid; gap: 7px; margin: 20px 0; text-align: left; }
+.welcome-points div { font-size: 13px; color: var(--muted); display: flex; gap: 9px; }
+.welcome-actions { display: flex; gap: 9px; justify-content: center; flex-wrap: wrap; }
+.welcome-note { font-size: 11.5px; color: var(--faint); margin-top: 16px; }
+
+/* Tanya nama sejak awal — sapaannya jadi personal tanpa pembeli perlu
+   menemukan Pengaturan lebih dulu. */
+.welcome-ask { margin: 0 0 18px; text-align: left; }
+.welcome-ask label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; }
+.welcome-ask small { display: block; font-size: 11px; color: var(--faint); margin-top: 6px; }
+
+/* Blok pemulihan: pembeli sedang panik (datanya tampak hilang) — jadi ini
+   harus menonjol, di atas segalanya. */
+.welcome-restore {
+  text-align: left; background: var(--accent-sf); border: 1px solid var(--accent);
+  border-radius: var(--r); padding: 14px; margin: 20px 0 4px;
+}
+.welcome-restore b { display: block; font-size: 13.5px; margin-bottom: 5px; }
+.welcome-restore p { font-size: 12.5px; color: var(--muted); margin-bottom: 11px; }
+.welcome-restore .wr-file { font-size: 11.5px; color: var(--faint); margin-top: 9px; }
+
+/* ── Grafik ────────────────────────────────────────────────────────── */
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.spark { display: flex; align-items: flex-end; gap: 3px; height: 54px; }
+.spark > i { flex: 1; min-width: 3px; border-radius: 3px 3px 0 0; background: var(--accent); opacity: .85; }
+
+/* ── Ajakan upgrade (hanya tier terbatas) ──────────────────────────── */
+.upsell {
+  border: 1px dashed var(--accent); background: var(--accent-sf);
+  border-radius: var(--r); padding: 15px 17px; text-align: center;
+}
+.upsell h3 { font-size: 14px; font-weight: 680; color: var(--accent-dk); margin-bottom: 5px; }
+.upsell p { font-size: 12.5px; color: var(--muted); }
+
+/* ── Tampilan HP ───────────────────────────────────────────────────── */
+@media (max-width: 820px) {
+  .nav {
+    inset: auto 0 0 0; width: auto; flex-direction: row;
+    border-right: 0; border-top: 1px solid var(--border);
+    padding: 0 0 env(safe-area-inset-bottom, 0px);
+  }
+  .nav-brand { display: none; }
+
+  /* PENTING: `.nav-foot` berisi tombol Pengaturan (⚙). Dulu ikut disembunyikan
+     bersama merek, sehingga di HP TIDAK ADA jalan sama sekali ke Pengaturan —
+     bahasa, mata uang, nama, cadangan, impor, panduan, semuanya tak terjangkau.
+     Dilaporkan pembeli 18 Nov 2026. Kini jadi slot tetap di ujung bilah bawah. */
+  .nav-foot {
+    display: flex; align-items: center; flex: 0 0 auto;
+    padding: 0 7px; margin: 6px 0;
+    border-top: 0; border-left: 1px solid var(--border-sm);
+  }
+  .nav-foot .icon-btn { width: 38px; height: 38px; font-size: 16px; }
+
+  .nav-items {
+    flex: 1 1 auto; min-width: 0;
+    flex-direction: row; padding: 6px 7px; gap: 1px;
+    overflow-x: auto; overflow-y: hidden;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .nav-items::-webkit-scrollbar { display: none; }
+
+  /* PENTING: batalkan width:100% milik sidebar vertikal. Tanpa ini setiap
+     tombol selebar layar, sehingga hanya menu pertama yang terlihat dan
+     sisanya terdorong keluar — seolah aplikasi cuma punya satu halaman. */
+  .nav-item {
+    width: auto; flex: 1 1 0; min-width: 0;
+    flex-direction: column; gap: 3px;
+    padding: 7px 3px; font-size: 9.5px; line-height: 1.15;
+    text-align: center; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .nav-item .ico { font-size: 17px; width: auto; }
+  /* Di HP pakai label ringkas; label panjang disembunyikan. */
+  .nav-item .lbl { display: none; }
+  .nav-item .lbl-pendek { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+  .main { margin-left: 0; padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
+  .view { padding: 18px 15px; }
+  .foot { padding: 10px 15px 16px; }
+  .head h1 { font-size: 19px; }
+  .card { padding: 14px; }
+  .modal { max-width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+@media print {
+  .nav, .head-actions, .foot { display: none !important; }
+  .main { margin-left: 0; }
+  .card { break-inside: avoid; box-shadow: none; }
+}
+
+/* ── Banner cadangan ───────────────────────────────────────────────── */
+.bk-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  flex-wrap: wrap;
+  margin: 0; padding: 11px 30px;
+  background: var(--warn-sf); color: var(--warn);
+  border-bottom: 1px solid var(--border);
+  font-size: 12.5px; font-weight: 550;
+}
+.bk-banner .btn { background: var(--surface); }
+/* Tombolnya harus boleh turun baris: di layar 375px "Later" terpotong
+   keluar layar karena dulu dibungkus span ber-flex-shrink:0. */
+.bk-banner .bk-aksi { display: flex; gap: 7px; flex-wrap: wrap; }
+/* Penyimpanan rapuh: kehilangan data senyap, jadi warnanya bahaya
+   dan tidak ada tombol tutup sama sekali. */
+.bk-banner.bahaya { background: var(--neg-sf); color: var(--neg); border-bottom-color: var(--neg); }
+.bk-banner.bahaya strong { font-size: 13.5px; }
+
+/* ── Penelusuran bulan (Keuangan) ───────────────────────────────── */
+.bulan-nav { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; flex-wrap: wrap; }
+.bulan-nav strong { font-size: 13.5px; min-width: 9.5em; }
+.bulan-nav .icon-btn[disabled] { opacity: .35; cursor: default; }
+.bulan-nav .icon-btn[disabled]:hover { background: var(--surface); }
+
+/* ── Baris penyaring periode ────────────────────────────────────── */
+.saring { display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.saring > span { display: flex; gap: 6px; flex-wrap: wrap; }
+.saring button.tag { cursor: pointer; border: 0; font: inherit; font-size: 11.5px; }
+.saring small { color: var(--faint); font-size: 11.5px; white-space: nowrap; }
+
+/* ── Tangkap cepat di Beranda ───────────────────────────────────── */
+.tangkap { display: flex; gap: 8px; margin-bottom: 16px; }
+.tangkap input { flex: 1 1 auto; min-width: 0; }
+.tangkap button { flex: 0 0 auto; }
+/* Tetap satu baris di HP. Dibungkus turun-baris, tombolnya jadi selebar
+   layar dan mendominasi beranda — padahal ini aksi sekunder. */
+@media (max-width: 420px) {
+  .tangkap button { padding: 8px 13px; }
+}
+
+/* ── Kalender bulanan ──────────────────────────────────────────────── */
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.cal-kepala { margin-bottom: 5px; }
+.cal-kepala > div {
+  font-size: 10.5px; font-weight: 650; color: var(--faint);
+  text-transform: uppercase; letter-spacing: .04em; text-align: center; padding: 2px 0;
+}
+.cal-sel {
+  min-height: 78px; padding: 5px 6px; border-radius: var(--r-sm);
+  background: var(--raised); border: 1px solid var(--border-sm);
+  overflow: hidden; display: flex; flex-direction: column; gap: 2px;
+}
+.cal-kosong { background: transparent; border-color: transparent; }
+.cal-kini { border-color: var(--accent); background: var(--accent-sf); }
+.cal-tgl { font-size: 11.5px; font-weight: 650; color: var(--muted); margin-bottom: 1px; }
+.cal-kini .cal-tgl { color: var(--accent); }
+.cal-item {
+  font-size: 10px; line-height: 1.35; padding: 2px 4px; border-radius: 4px;
+  background: var(--surface); border-left: 2.5px solid var(--accent);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cal-tugas { border-left-color: var(--muted); color: var(--muted); }
+.cal-lebih { font-size: 9.5px; color: var(--faint); padding-left: 3px; }
+
+@media (max-width: 820px) {
+  .bk-banner { padding: 10px 15px; font-size: 12px; }
+  .cal-sel { min-height: 56px; padding: 3px; }
+  .cal-item { font-size: 0; padding: 0; height: 4px; margin-bottom: 2px; border-left-width: 0; background: var(--accent); border-radius: 3px; }
+  .cal-tugas { background: var(--muted); }
+  .cal-lebih { display: none; }
+}
+</style>
+</head>
+<body>
+<div id="spandukDemo">
+  <span><strong>Live demo — LifeDash Lite.</strong>
+  Everything you type stays in this browser and is never sent anywhere.</span>
+  <a href="../">Get your own copy</a>
+</div>
+<style>
+  #spandukDemo {
+    position: relative; z-index: 120;
+    display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap;
+    padding: 11px 16px; font: 400 13px/1.5 ui-sans-serif, system-ui, sans-serif;
+    background: #16211D; color: #E7EFEA; text-align: center;
+  }
+  #spandukDemo strong { color: #fff; }
+  #spandukDemo a {
+    flex-shrink: 0; color: #16211D; background: #4FD6A0; text-decoration: none;
+    font-weight: 650; padding: 7px 14px; border-radius: 8px; white-space: nowrap;
+  }
+  /* Layar sambutan memakai position:fixed — beri ruang agar tidak tertutup spanduk. */
+  .welcome { padding-top: 70px !important; }
+</style>
+
+<div id="app" class="app" hidden>
+  <!-- Sidebar / bottom nav -->
+  <aside class="nav" id="nav">
+    <div class="nav-brand">
+      <span class="nav-logo" aria-hidden="true">◆</span>
+      <span class="nav-brand-text">
+        <strong id="brandName">LifeDash</strong>
+        <small id="brandTier">—</small>
+      </span>
+    </div>
+    <nav class="nav-items" id="navItems"></nav>
+    <div class="nav-foot">
+      <button class="icon-btn" id="btnSettings" title="Settings" aria-label="Settings">⚙</button>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+    <div id="view" class="view"></div>
+    <footer class="foot">
+      <span id="footBrand">LifeDash</span> ·
+      <span data-i18n="foot.local">All data stays on this device</span>
+    </footer>
+  </main>
+</div>
+
+<!-- Welcome / first run -->
+<div id="welcome" class="welcome">
+  <div class="welcome-card">
+    <div class="welcome-logo">◆</div>
+    <h1 id="wTitle">LifeDash</h1>
+    <p id="wSub" class="welcome-sub">Your schedule, money and goals — in one file.</p>
+    <!-- Muncul hanya bila ditemukan berkas tertaut tapi penyimpanan browser kosong -->
+    <div class="welcome-restore" id="wRestore" hidden></div>
+    <div class="welcome-points" id="wPoints"></div>
+    <div class="welcome-ask">
+      <label for="wName" id="wNameAsk">What should I call you?</label>
+      <input id="wName" type="text" maxlength="40" autocomplete="given-name" spellcheck="false" placeholder="Your first name">
+      <small id="wNameWhy">Used only to greet you. It never leaves this device.</small>
+    </div>
+    <div class="welcome-actions">
+      <button class="btn btn-primary" id="btnStartSample">Explore with sample data</button>
+      <button class="btn" id="btnStartEmpty">Start empty</button>
+    </div>
+    <p class="welcome-note" id="wNote">Nothing is uploaded. Your data is saved in this browser only.</p>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toastRoot" class="toast-root"></div>
+
+<script>/* LifeDash Lite v1.0.0 — DashForge
+   Dibuat: 2026-12-11
+   Berkas tunggal. Data tersimpan di perangkat Anda (localStorage).
+   Tidak ada server, tidak ada pelacakan, tidak ada koneksi keluar. */
+const BUILD = {
+  "tier": "LITE",
+  "nama": "LifeDash Lite",
+  "versi": "1.0.0",
+  "harga": "Free"
+};
+const FEAT  = {
+  "schedule": true,
+  "finance": "basic",
+  "goals": false,
+  "trading": false,
+  "market": "notes",
+  "themes": false,
+  "exportData": false,
+  "i18n": false,
+  "charts": false
+};
+
+
+/* ══ core/store.js ══ */
+/* ══ Penyimpanan ══════════════════════════════════════════════════════
+   Semua data pembeli disimpan di localStorage perangkat mereka sendiri.
+   Tidak ada permintaan keluar — aplikasi berjalan sepenuhnya offline.
+   ═══════════════════════════════════════════════════════════════════ */
+
+const KEY = 'lifedash.' + BUILD.tier.toLowerCase() + '.v1';
+
+const DATA_KOSONG = () => ({
+  versi: 1,
+  dibuat: new Date().toISOString(),
+  pengaturan: {
+    bahasa: 'en',
+    tema: 'light',
+    mataUang: 'USD',
+    awalPekan: 1,            // 1 = Senin
+    namaPengguna: '',
+  },
+  tugas: [],                 // { id, judul, selesai, prioritas, jatuhTempo, catatan }
+  acara: [],                 // { id, judul, tanggal, jam, warna, catatan }
+  transaksi: [],             // { id, jenis, kategori, jumlah, tanggal, catatan }
+  anggaran: [],              // { id, kategori, batas, bulan }
+  target: [],                // { id, judul, kategori, targetTanggal, nilaiTarget, nilaiKini, langkah[], catatan }
+  trade: [],                 // { id, pasar, arah, masuk, keluar, ukuran, biaya, buka, tutup, alasan, emosi, tautan, tag }
+  catatanPasar: [],          // { id, judul, isi, tanggal, tag }
+  watchlist: [],             // { id, simbol, catatan, target }
+});
+
+let DB = DATA_KOSONG();
+
+const Store = {
+  get data() { return DB; },
+
+  /** Benarkah apa yang disimpan di sini akan bertahan?
+   *
+   *  Pratinjau berkas di iPhone (penampil "Konten web" dari aplikasi Files)
+   *  tidak membuka berkas sebagai `file:`, melainkan menyuntikkan isinya ke
+   *  dokumen ber-protokol `about:`. Dokumen seperti itu punya asal yang buram,
+   *  dan menurut standar web penyimpanannya WAJIB dibuang begitu dokumen
+   *  ditutup — tanpa melempar galat apa pun saat ditulis.
+   *
+   *  Akibatnya `localStorage.setItem` terlihat berhasil, aplikasi terasa
+   *  normal sepanjang pemakaian, lalu seluruh data lenyap saat dibuka lagi.
+   *  Itu kegagalan paling buruk yang bisa dialami pembeli, jadi harus
+   *  dikatakan di muka, bukan ditemukan belakangan.
+   *  (Diukur di iPhone 7 Des 2026: protokolnya `about:`.) */
+  penyimpananRapuh() {
+    const p = (typeof location !== 'undefined' && location.protocol) || '';
+    return p !== 'http:' && p !== 'https:' && p !== 'file:';
+  },
+
+  /** Benar-benar mencoba menulis, bukan menebak dari protokol.
+   *
+   *  Pemeriksaan protokol di atas menangkap kasus senyap (`about:` di iPhone),
+   *  tapi tidak menangkap browser yang MENOLAK menyimpan sambil melempar
+   *  galat — misalnya Safari di macOS pada halaman `file://`, atau browser
+   *  mana pun dengan penyimpanan situs diblokir. Dua sebab berbeda, dua-duanya
+   *  berakhir sama bagi pembeli: pekerjaannya hilang.
+   *
+   *  Dijalankan sekali saat aplikasi dibuka. Kuncinya dibuang lagi. */
+  bisaMenyimpan() {
+    if (this._bisa !== undefined) return this._bisa;
+    try {
+      const k = '__lifedash_uji__';
+      localStorage.setItem(k, '1');
+      this._bisa = localStorage.getItem(k) === '1';
+      localStorage.removeItem(k);
+    } catch (e) {
+      this._bisa = false;
+    }
+    return this._bisa;
+  },
+
+  muat() {
+    try {
+      const mentah = localStorage.getItem(KEY);
+      if (!mentah) return false;
+      const d = JSON.parse(mentah);
+      DB = { ...DATA_KOSONG(), ...d, pengaturan: { ...DATA_KOSONG().pengaturan, ...(d.pengaturan || {}) } };
+      return true;
+    } catch {
+      return false;                       // data rusak → mulai bersih
+    }
+  },
+
+  simpan() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(DB));
+      Backup.jadwalkan();                 // ikut tulis ke berkas asli bila tertaut
+      return true;
+    } catch (e) {
+      UI.toast(t('err.storageFull'));     // kuota penuh / mode privat
+      return false;
+    }
+  },
+
+  // `pengaturan` digabung per-kunci, bukan ditimpa: cadangan dari versi lama
+  // bisa belum punya setelan yang ditambahkan kemudian.
+  ganti(dataBaru) {
+    const k = DATA_KOSONG();
+    DB = { ...k, ...dataBaru, pengaturan: { ...k.pengaturan, ...((dataBaru || {}).pengaturan || {}) } };
+    this.simpan();
+  },
+  kosongkan()     { DB = DATA_KOSONG(); this.simpan(); },
+
+  /* Operasi koleksi — semua perubahan lewat sini supaya pasti tersimpan */
+  tambah(koleksi, obj) {
+    const baru = { id: Store.idBaru(), ...obj };
+    DB[koleksi].push(baru);
+    this.simpan();
+    return baru;
+  },
+  ubah(koleksi, id, patch) {
+    const i = DB[koleksi].findIndex(x => x.id === id);
+    if (i < 0) return null;
+    DB[koleksi][i] = { ...DB[koleksi][i], ...patch };
+    this.simpan();
+    return DB[koleksi][i];
+  },
+  hapus(koleksi, id) {
+    DB[koleksi] = DB[koleksi].filter(x => x.id !== id);
+    this.simpan();
+  },
+  cari(koleksi, id) { return DB[koleksi].find(x => x.id === id) || null; },
+
+  aturSetelan(patch) {
+    DB.pengaturan = { ...DB.pengaturan, ...patch };
+    this.simpan();
+  },
+
+  idBaru() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  },
+
+  /* ── Ekspor / impor ──────────────────────────────────────────────────
+     Ada di SEMUA tier, termasuk Lite. Mencadangkan sudah bukan fitur
+     premium; memulihkan adalah separuh lainnya dari hal yang sama, dan
+     cadangan yang tak bisa dipulihkan bukan cadangan. Yang tetap Pro:
+     ekspor CSV (untuk diolah di Excel), bukan menyelamatkan data sendiri. */
+  eksporJson() {
+    return JSON.stringify(DB, null, 2);
+  },
+
+  imporJson(teks) {
+    const d = JSON.parse(teks);
+    if (!d || typeof d !== 'object' || !('versi' in d)) throw new Error(t('err.badFile'));
+    this.ganti(d);
+  },
+
+};
+
+
+/* ══ core/i18n.js ══ */
+/* ══ Bahasa ═══════════════════════════════════════════════════════════
+   Bahasa Inggris adalah dasar (pasar global). Terjemahan Indonesia hanya
+   ikut di tier yang menjualnya; di Lite seluruh blok ID dibuang build.
+   ═══════════════════════════════════════════════════════════════════ */
+
+const STR = {
+  en: {
+    'app.tagline': 'Your schedule, money and goals — in one file.',
+    'nav.dashboard': 'Dashboard', 'nav.dashboardShort': 'Home', 'nav.schedule': 'Schedule', 'nav.finance': 'Finance',
+    'nav.goals': 'Goals', 'nav.trading': 'Trading', 'nav.market': 'Market Notes', 'nav.marketShort': 'Market',
+    'nav.notes': 'Notes',
+    'note.title': 'Notes', 'note.sub': 'Anything worth keeping — a thought, a meeting point, an idea.',
+    'note.untitled': 'Quick note',
+    'dash.quickPlaceholder': 'Write something down…', 'dash.quickSave': 'Save',
+    'dash.quickSaved': 'Saved to your notes',
+
+    'common.add': 'Add', 'common.save': 'Save', 'common.cancel': 'Cancel',
+    'common.delete': 'Delete', 'common.edit': 'Edit', 'common.close': 'Close',
+    'common.today': 'Today', 'common.all': 'All', 'common.none': 'None',
+    'common.name': 'Name', 'common.date': 'Date', 'common.amount': 'Amount',
+    'common.category': 'Category', 'common.notes': 'Notes', 'common.total': 'Total',
+    'common.search': 'Search', 'common.confirmDelete': 'Delete this item?',
+    'common.saved': 'Saved', 'common.deleted': 'Deleted', 'common.required': 'Please fill the required field',
+
+    'foot.local': 'All data stays on this device',
+
+    'dash.title': 'Dashboard', 'dash.sub': 'A quick look at your day.',
+    'dash.greetMorning': 'Good morning', 'dash.greetAfternoon': 'Good afternoon', 'dash.greetEvening': 'Good evening',
+    'dash.greetLateAfternoon': 'Good afternoon',
+    'dash.openTasks': 'Open tasks', 'dash.dueToday': 'Due today', 'dash.thisMonth': 'This month',
+    'dash.balance': 'Net this month', 'dash.goalsOn': 'Goals on track', 'dash.winRate': 'Win rate',
+    'dash.todayTasks': "Today's tasks", 'dash.upcoming': 'Upcoming', 'dash.recentTx': 'Recent transactions',
+    'dash.nothingToday': 'Nothing scheduled today. Enjoy the quiet.',
+    'dash.openApp': 'Open',
+
+    'sch.title': 'Schedule', 'sch.sub': 'Tasks and events, one place.',
+    'sch.tasks': 'Tasks', 'sch.events': 'Events', 'sch.calendar': 'Calendar',
+    'sch.newTask': 'New task', 'sch.newEvent': 'New event',
+    'sch.taskTitle': 'What needs doing?', 'sch.priority': 'Priority',
+    'sch.high': 'High', 'sch.med': 'Medium', 'sch.low': 'Low',
+    'sch.due': 'Due date', 'sch.noDue': 'No date',
+    'sch.open': 'To do', 'sch.done': 'Done',
+    'sch.emptyTasks': 'No tasks yet. Add the first one.',
+    'sch.emptyEvents': 'No events yet.',
+    'sch.overdue': 'Overdue', 'sch.time': 'Time',
+
+    'fin.title': 'Finance', 'fin.sub': 'Income, spending and budget.',
+    'fin.income': 'Income', 'fin.expense': 'Expense', 'fin.net': 'Net',
+    'trd.p1m': '1 month', 'trd.p3m': '3 months', 'trd.p12m': '12 months', 'trd.pAll': 'All',
+    'trd.emptyPeriod': 'No trades in this period.',
+    'mkt.more': 'Show older notes',
+    'fin.prevMonth': 'Previous month', 'fin.nextMonth': 'Next month',
+    'fin.goToday': 'This month', 'fin.emptyMonth': 'Nothing recorded in this month.',
+    'fin.newTx': 'New transaction', 'fin.transactions': 'Transactions',
+    'fin.budget': 'Budget', 'fin.trends': 'Trends',
+    'fin.spentOf': 'spent of', 'fin.left': 'left', 'fin.over': 'over',
+    'fin.emptyTx': 'No transactions yet.',
+    'fin.emptyBudget': 'No budget set. Add a category limit to track spending.',
+    'fin.limit': 'Monthly limit', 'fin.byCategory': 'By category',
+    'fin.last6': 'Last 6 months', 'fin.currency': 'Currency',
+
+    'goal.title': 'Goals', 'goal.sub': 'What you are working towards.',
+    'goal.new': 'New goal', 'goal.target': 'Target', 'goal.current': 'Progress so far',
+    'goal.logProgress': 'Update progress', 'goal.logTitle': 'Update progress',
+    'goal.srcNumber': 'Progress comes from the numbers above. Steps are a checklist and do not move the bar.',
+    'goal.srcSteps': 'Progress comes from the steps you tick off.',
+    'goal.srcNone': 'Add a target number, or steps, to track progress.',
+    'goal.deadline': 'Target date', 'goal.steps': 'Steps', 'goal.addStep': 'Add step',
+    'goal.progress': 'Progress', 'goal.empty': 'No goals yet. Name the first one.',
+    'goal.daysLeft': 'days left', 'goal.overdue': 'past target date', 'goal.achieved': 'Achieved',
+
+    'trd.title': 'Trading Journal', 'trd.sub': 'Every trade, and why you took it.',
+    'trd.new': 'Log trade', 'trd.trades': 'Trades', 'trd.stats': 'Statistics',
+    'trd.market': 'Market / Symbol', 'trd.side': 'Side', 'trd.long': 'Long', 'trd.short': 'Short',
+    'trd.entry': 'Entry', 'trd.exit': 'Exit', 'trd.size': 'Position size', 'trd.fees': 'Fees',
+    'trd.opened': 'Opened', 'trd.closed': 'Closed', 'trd.reason': 'Reason for entry',
+    'trd.emotion': 'Emotion', 'trd.link': 'Screenshot link', 'trd.tags': 'Tags',
+    'trd.pnl': 'P&L', 'trd.winRate': 'Win rate', 'trd.profitFactor': 'Profit factor',
+    'trd.avgWin': 'Avg win', 'trd.avgLoss': 'Avg loss', 'trd.wins': 'Wins', 'trd.losses': 'Losses',
+    'trd.open': 'Open', 'trd.empty': 'No trades logged yet.',
+    'trd.calm': 'Calm', 'trd.confident': 'Confident', 'trd.fomo': 'FOMO',
+    'trd.fear': 'Fear', 'trd.revenge': 'Revenge', 'trd.bored': 'Bored',
+    'trd.equity': 'Cumulative P&L', 'trd.bestWorst': 'Best / worst',
+
+    'mkt.title': 'Market Notes', 'mkt.sub': 'Your own notes and watchlist.',
+    'mkt.notes': 'Notes', 'mkt.watchlist': 'Watchlist',
+    'mkt.newNote': 'New note', 'mkt.addSymbol': 'Add symbol',
+    'mkt.symbol': 'Symbol', 'mkt.myTarget': 'My target / level',
+    'mkt.emptyNotes': 'No market notes yet.', 'mkt.emptyWatch': 'Watchlist is empty.',
+    'mkt.manual': 'Manual watchlist — no live prices, nothing is fetched online.',
+
+    'set.title': 'Settings', 'set.language': 'Language', 'set.theme': 'Theme',
+    'set.light': 'Light', 'set.dark': 'Dark', 'set.data': 'Your data',
+    'set.export': 'Export JSON', 'set.exportCsv': 'Export CSV', 'set.import': 'Import JSON',
+    'set.reset': 'Erase all data', 'set.resetWarn': 'This erases everything on this device. Continue?',
+    'set.loadSample': 'Load sample data', 'set.sampleWarn': 'This replaces your current data with samples. Continue?',
+    'set.about': 'About', 'set.yourName': 'Your name',
+    'set.imported': 'Data imported', 'set.exported': 'File downloaded',
+    'common.continue': 'Continue',
+
+    'err.storageFull': 'Could not save — browser storage is full or blocked.',
+    'err.blockedTitle': 'This browser is refusing to save anything',
+    'err.blockedBody': 'Storage is blocked here, so your work cannot be kept. Safari does this for files opened straight from disk. Put the file on a web address and open that instead, or use Chrome, Edge or Firefox.',
+    'err.volatileTitle': 'Nothing you type here will be saved',
+    'err.volatileBody': 'This preview discards all storage the moment you close it, without warning. Open the file in a real browser — on a computer, or from a web address — before you enter anything you want to keep.',
+    'err.badFile': 'That file is not a LifeDash backup.',
+
+    'sch.repeats': 'Repeats', 'sch.daily': 'Daily', 'sch.weekly': 'Weekly', 'sch.monthly': 'Monthly',
+    'sch.nextCreated': 'Next one created for {d}',
+    'fin.repeatHint': 'Repeating entries are created automatically when they fall due.',
+
+    'bk.title': 'Keep your data safe', 'bk.autoOn': 'Auto-saving to your file',
+    'bk.never': 'Never backed up', 'bk.today': 'Backed up today', 'bk.daysAgo': 'Last backup {n} days ago',
+    'bk.linkFile': 'Save to a file on this device', 'bk.linked': 'Linked. Changes now save to that file too.',
+    'bk.download': 'Download a backup', 'bk.unsupported': 'This browser cannot link a file. Use Download instead.',
+    'bk.reconnect': 'Reconnect backup file', 'bk.reconnected': 'Backup file reconnected',
+    'bk.warnTitle': 'Read this first',
+    'bk.warnBody': 'Your data is saved in this browser only. Clearing browsing data, private mode, or switching browsers will lose it. Link a file or download a backup regularly.',
+    'bk.remind': 'You have not backed up recently. One click keeps your data safe.',
+    'bk.dismiss': 'Later',
+    'bk.foundTitle': 'Your data file is still here',
+    'bk.foundBody': 'This browser has been cleared, but you linked a file on this device. Your data is in it.',
+    'bk.restore': 'Restore my data',
+    'bk.restored': 'Welcome back — your data is restored.',
+    'bk.restoreDenied': 'Permission was not given, so the file could not be read.',
+    'bk.restoreBad': 'That file could not be read. Try Import JSON with a downloaded backup.',
+    'bk.restoreEmpty': 'The linked file is empty.',
+    'bk.orFresh': 'or start fresh below',
+    'w.nameAsk': 'What should I call you?',
+    'w.namePlace': 'Your first name',
+    'w.nameWhy': 'Used only to greet you. It never leaves this device.',
+
+    'gd.title': 'How LifeDash works',
+    'gd.startTitle': 'Getting started',
+    'gd.startBody': 'Pick a section on the left, then use the button at the top right to add your first entry. Everything saves the moment you press Save.',
+    'gd.schedule': 'Tasks with priorities and due dates, plus events. Set a task to repeat and the next one appears automatically when you tick it off. The Calendar tab shows the whole month.',
+    'gd.finance': 'Log income and spending, set monthly category limits, and watch six-month trends. Mark a transaction as repeating for rent, salary or subscriptions.',
+    'gd.goals': 'Give each goal a target date and a number to reach, then break it into small steps. Progress updates itself as you tick steps off.',
+    'gd.trading': 'Log entry, exit, size and fees — but also why you took the trade and how you felt. The statistics tab shows win rate, profit factor, and your result grouped by emotion.',
+    'gd.market': 'Plain notes and a manual watchlist. No live prices by design, so nothing ever breaks or expires.',
+    'gd.safetyTitle': 'Backups',
+    'gd.safetyBody': 'Open Settings and link a file on your device. After that every change saves to that file automatically, so clearing your browser cannot lose your work.',
+    'gd.moveTitle': 'Using another device',
+    'gd.moveBody': 'There is no account and no cloud, so devices do not sync on their own. Download a backup on one device, open LifeDash on the other, then import that file.',
+    'gd.privacyTitle': 'Your privacy',
+    'gd.privacyBody': 'This file makes no internet connections at all — no accounts, no tracking, no fonts or scripts loaded from elsewhere. It keeps working offline, forever.',
+    'set.guide': 'How it works', 'set.backup': 'Backup',
+
+    'up.title': 'Available in LifeDash Pro',
+    'up.goals': 'Set yearly goals, break them into steps and watch progress.',
+    'up.trading': 'Log every trade with reasoning, emotion and full statistics.',
+    'up.charts': 'Trend charts, category breakdown and 6-month history.',
+    'up.generic': 'Upgrade to unlock this module.',
+  },
+
+};
+
+function t(kunci, ganti) {
+  let s = STR.en[kunci] || kunci;
+  if (ganti) for (const [k, v] of Object.entries(ganti)) s = s.replace('{' + k + '}', v);
+  return s;
+}
+
+
+/* ══ core/ui.js ══ */
+/* ══ Komponen & pembantu UI ═══════════════════════════════════════════ */
+
+const MATA_UANG = {
+  USD: { s: '$',   d: 2 }, EUR: { s: '€',  d: 2 }, GBP: { s: '£',   d: 2 },
+  IDR: { s: 'Rp ', d: 0 }, JPY: { s: '¥',  d: 0 }, AUD: { s: 'A$',  d: 2 },
+  SGD: { s: 'S$',  d: 2 }, INR: { s: '₹',  d: 0 }, MYR: { s: 'RM ', d: 2 },
+};
+
+const UI = {
+  /* ── Escape: semua teks pengguna dirender lewat sini ── */
+  esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  },
+
+  /* ── Angka & uang ─────────────────────────────────────────────────────
+     Format mengikuti BAHASA APLIKASI, bukan bahasa perangkat. Dulu memakai
+     `toLocaleString(undefined, …)` sehingga pembeli yang memilih Bahasa
+     Indonesia tetap melihat "Rp 2,556" dan "Wednesday" karena perangkatnya
+     berbahasa Inggris — terasa setengah jadi. (Dilaporkan 18 Nov 2026.) */
+  lokal() {
+    return 'en-US';                       // Lite hanya berbahasa Inggris
+  },
+
+  uang(n, tandaPlus) {
+    const kode = Store.data.pengaturan.mataUang || 'USD';
+    const m = MATA_UANG[kode] || MATA_UANG.USD;
+    const nilai = Number(n) || 0;
+    const teks = m.s + Math.abs(nilai).toLocaleString(UI.lokal(), {
+      minimumFractionDigits: m.d, maximumFractionDigits: m.d,
+    });
+    if (nilai < 0) return '−' + teks;
+    return (tandaPlus && nilai > 0 ? '+' : '') + teks;
+  },
+  angka(n, d = 0) { return (Number(n) || 0).toLocaleString(UI.lokal(), { maximumFractionDigits: d }); },
+
+  /* ── Tanggal (selalu lokal perangkat, tanpa zona waktu server) ── */
+  hariIni() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  },
+  bulanIni() { return UI.hariIni().slice(0, 7); },
+  tglPendek(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso + 'T12:00:00');
+    if (isNaN(d)) return UI.esc(iso);
+    return d.toLocaleDateString(UI.lokal(), { day: 'numeric', month: 'short' });
+  },
+  tglPanjang(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso + 'T12:00:00');
+    if (isNaN(d)) return UI.esc(iso);
+    return d.toLocaleDateString(UI.lokal(), { day: 'numeric', month: 'short', year: 'numeric' });
+  },
+  /** Tanggal berikutnya untuk pengulangan harian/mingguan/bulanan.
+   *  Dipakai bersama oleh tugas berulang & transaksi berulang. */
+  tanggalBerikut(iso, ulang) {
+    const d = new Date(iso + 'T12:00:00');
+    if (isNaN(d)) return null;
+    if (ulang === 'daily') d.setDate(d.getDate() + 1);
+    else if (ulang === 'weekly') d.setDate(d.getDate() + 7);
+    else if (ulang === 'monthly') d.setMonth(d.getMonth() + 1);
+    else return null;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  },
+
+  selisihHari(iso) {
+    if (!iso) return null;
+    const a = new Date(UI.hariIni() + 'T00:00:00');
+    const b = new Date(iso + 'T00:00:00');
+    if (isNaN(b)) return null;
+    return Math.round((b - a) / 86400000);
+  },
+
+  /* ── Pemberitahuan ── */
+  toast(pesan) {
+    const akar = document.getElementById('toastRoot');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = pesan;
+    akar.appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+  },
+
+  /* ── Modal. isi = HTML string; onSimpan menerima objek nilai form ── */
+  modal({ judul, isi, simpanLabel, onSimpan, lebar }) {
+    const akar = document.getElementById('modalRoot');
+    akar.innerHTML = `
+      <div class="modal-bg" data-tutup>
+        <div class="modal" role="dialog" aria-modal="true" ${lebar ? `style="max-width:${lebar}px"` : ''}>
+          <div class="modal-head">
+            <h3>${UI.esc(judul)}</h3>
+            <button class="icon-btn" data-tutup aria-label="${UI.esc(t('common.close'))}">✕</button>
+          </div>
+          <div class="modal-body">${isi}</div>
+          <div class="modal-foot">
+            <button class="btn" data-tutup>${UI.esc(t('common.cancel'))}</button>
+            ${onSimpan ? `<button class="btn btn-primary" id="mSave">${UI.esc(simpanLabel || t('common.save'))}</button>` : ''}
+          </div>
+        </div>
+      </div>`;
+
+    const tutup = () => { akar.innerHTML = ''; document.removeEventListener('keydown', esc); };
+    const esc = e => { if (e.key === 'Escape') tutup(); };
+    document.addEventListener('keydown', esc);
+
+    akar.querySelectorAll('[data-tutup]').forEach(b =>
+      b.addEventListener('click', e => { if (e.target === b) tutup(); }));
+
+    const simpan = akar.querySelector('#mSave');
+    if (simpan) {
+      simpan.addEventListener('click', () => {
+        const nilai = {};
+        akar.querySelectorAll('[name]').forEach(el => {
+          nilai[el.name] = el.type === 'checkbox' ? el.checked : el.value;
+        });
+        if (onSimpan(nilai, tutup) !== false) tutup();
+      });
+    }
+    const pertama = akar.querySelector('input,select,textarea');
+    if (pertama) pertama.focus();
+    return tutup;
+  },
+
+  /* ── Konfirmasi ───────────────────────────────────────────────────────
+     JANGAN kembali memakai `window.confirm`. Di penampil web dalam-aplikasi
+     (pratinjau tautan di HP, WebView) dialog bawaan sering TIDAK
+     diimplementasikan: panggilannya langsung mengembalikan "batal" tanpa
+     menampilkan apa pun, sehingga SEMUA tombol hapus tampak mati dan pembeli
+     menyimpulkan aplikasinya rusak. Dilaporkan pembeli 18 Nov 2026.
+
+     Dipasang di wadahnya sendiri, bukan #modalRoot, supaya bisa muncul di
+     atas dialog yang sedang terbuka (mis. Pengaturan → Hapus semua data). */
+  konfirmasi(pesan, saatYa, labelYa) {
+    const el = document.createElement('div');
+    el.className = 'modal-bg';
+    el.style.zIndex = '97';                   // di atas modal (90) & toast (95)
+    el.innerHTML = `
+      <div class="modal" style="max-width:360px">
+        <div class="modal-body"><p style="font-size:13.5px;line-height:1.6">${UI.esc(pesan)}</p></div>
+        <div class="modal-foot">
+          <button class="btn" data-no>${UI.esc(t('common.cancel'))}</button>
+          <button class="btn btn-danger-solid" data-yes>${UI.esc(labelYa || t('common.delete'))}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(el);
+
+    const esc = e => { if (e.key === 'Escape') tutup(); };
+    const tutup = () => { el.remove(); document.removeEventListener('keydown', esc); };
+    document.addEventListener('keydown', esc);
+    el.addEventListener('click', e => { if (e.target === el) tutup(); });
+    el.querySelector('[data-no]').onclick = tutup;
+    el.querySelector('[data-yes]').onclick = () => { tutup(); saatYa(); };
+    // Fokus sengaja di BATAL, bukan di tombol merah: kalau tombol berbahaya
+    // yang terfokus, satu tekan Enter sudah cukup untuk menghapus data.
+    el.querySelector('[data-no]').focus();
+  },
+
+  /* ── Potongan HTML yang sering dipakai ── */
+  kosong(pesan, ikon = '○') {
+    return `<div class="empty"><span class="ico">${ikon}</span><p>${UI.esc(pesan)}</p></div>`;
+  },
+  stat(label, nilai, sub, kelas = '') {
+    return `<div class="stat">
+      <div class="stat-l">${UI.esc(label)}</div>
+      <div class="stat-v ${kelas}">${nilai}</div>
+      ${sub ? `<div class="stat-s">${UI.esc(sub)}</div>` : ''}
+    </div>`;
+  },
+  bar(persen, warna) {
+    const p = Math.max(0, Math.min(100, persen || 0));
+    return `<div class="bar"><i style="width:${p}%${warna ? `;background:${warna}` : ''}"></i></div>`;
+  },
+  field(label, isian) { return `<div class="field"><label>${UI.esc(label)}</label>${isian}</div>`; },
+  opsi(daftar, terpilih) {
+    return daftar.map(([v, l]) =>
+      `<option value="${UI.esc(v)}"${v === terpilih ? ' selected' : ''}>${UI.esc(l)}</option>`).join('');
+  },
+
+
+  /* ── Unduh berkas (blob lokal, tidak ada unggah) ──────────────────────
+     Sengaja tersedia di SEMUA tier, termasuk Lite: mencadangkan data adalah
+     soal tidak kehilangan pekerjaan, bukan fitur premium. Yang tetap khusus
+     Pro adalah MEMULIHKAN (impor) dan ekspor CSV. */
+  unduh(namaBerkas, isi, mime = 'application/json') {
+    const blob = new Blob([isi], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = namaBerkas;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  },
+
+  /* Lite: ajakan upgrade menggantikan modul berbayar */
+  upsell(pesanKunci) {
+    return `<div class="upsell">
+      <h3>${UI.esc(t('up.title'))}</h3>
+      <p>${UI.esc(t(pesanKunci))}</p>
+    </div>`;
+  },
+};
+
+
+/* ══ core/backup.js ══ */
+/* ══ Keamanan data ════════════════════════════════════════════════════
+   localStorage bisa hilang tanpa peringatan: pengguna membersihkan data
+   browser, memakai mode penyamaran, atau Safari membuangnya sendiri.
+   Untuk produk berbayar itu risiko reputasi terbesar.
+
+   Tiga lapis perlindungan:
+     1. Peringatan jujur saat pertama membuka.
+     2. Pengingat berkala bila sudah lama tidak mencadangkan.
+     3. Tautkan ke BERKAS ASLI di perangkat (File System Access API) —
+        setiap perubahan ikut tersimpan ke berkas itu secara otomatis.
+   ═══════════════════════════════════════════════════════════════════ */
+
+const Backup = {
+  _handle: null,
+  _timer: null,
+  _idb: null,
+
+  didukung() { return typeof window !== 'undefined' && 'showSaveFilePicker' in window; },
+
+  /* ── Penyimpan handle berkas (harus IndexedDB; handle tak bisa di-JSON) ── */
+  _db() {
+    if (this._idb) return this._idb;
+    this._idb = new Promise((res, rej) => {
+      const r = indexedDB.open('lifedash-backup', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('h');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    return this._idb;
+  },
+  async _simpanHandle(h) {
+    const db = await this._db();
+    return new Promise(res => {
+      const tx = db.transaction('h', 'readwrite');
+      tx.objectStore('h').put(h, 'berkas');
+      tx.oncomplete = () => res(true);
+      tx.onerror = () => res(false);
+    });
+  },
+  async _ambilHandle() {
+    try {
+      const db = await this._db();
+      return new Promise(res => {
+        const tx = db.transaction('h', 'readonly');
+        const q = tx.objectStore('h').get('berkas');
+        q.onsuccess = () => res(q.result || null);
+        q.onerror = () => res(null);
+      });
+    } catch { return null; }
+  },
+  async _lupakanHandle() {
+    try {
+      const db = await this._db();
+      const tx = db.transaction('h', 'readwrite');
+      tx.objectStore('h').delete('berkas');
+    } catch { /* abaikan */ }
+    this._handle = null;
+  },
+
+  /* ── Memulihkan dari berkas tertaut ─────────────────────────────────
+     Dulu berkas tertaut hanya DITULIS, tak pernah dibaca. Akibatnya bila
+     penyimpanan browser dibersihkan, aplikasi terbuka seperti pemasangan
+     baru padahal seluruh data masih utuh di berkas itu — persis kebalikan
+     dari janji "data Anda ada di berkas itu dan termuat kembali". */
+
+  /** Pernahkah sebuah berkas ditautkan di perangkat ini? */
+  async adaBerkasTertaut() {
+    if (!this.didukung()) return false;
+    return !!(await this._ambilHandle());
+  },
+
+  /** Membaca ulang berkas tertaut dan memakainya sebagai data aktif.
+   *  HARUS dipanggil dari klik pengguna — requestPermission butuh gerakan. */
+  async pulihkanDariBerkas() {
+    const h = this._handle || await this._ambilHandle();
+    if (!h) return { ok: false, sebab: 'none' };
+    try {
+      let izin = await h.queryPermission({ mode: 'readwrite' });
+      if (izin !== 'granted') izin = await h.requestPermission({ mode: 'readwrite' });
+      if (izin !== 'granted') return { ok: false, sebab: 'denied' };
+
+      const teks = await (await h.getFile()).text();
+      if (!teks.trim()) return { ok: false, sebab: 'empty' };
+      const d = JSON.parse(teks);
+      if (!d || typeof d !== 'object' || !('versi' in d)) return { ok: false, sebab: 'bad' };
+
+      this._handle = h;
+      Store.ganti(d);
+      return { ok: true, nama: h.name };
+    } catch {
+      return { ok: false, sebab: 'bad' };
+    }
+  },
+
+  /* ── Menautkan berkas ── */
+  async hubungkan() {
+    if (!this.didukung()) { UI.toast(t('bk.unsupported')); return false; }
+    try {
+      const h = await window.showSaveFilePicker({
+        suggestedName: `lifedash-data-${UI.hariIni()}.json`,
+        types: [{ description: 'LifeDash data', accept: { 'application/json': ['.json'] } }],
+      });
+      this._handle = h;
+      await this._simpanHandle(h);
+      await this.tulis();
+      UI.toast(t('bk.linked'));
+      return true;
+    } catch {
+      return false;                       // pengguna membatalkan dialog
+    }
+  },
+
+  /** Dipanggil saat aplikasi dibuka. Izin berkas hilang tiap muat ulang,
+   *  jadi cukup cek tanpa meminta — permintaan izin butuh gerakan pengguna. */
+  async sambungUlang() {
+    if (!this.didukung()) return false;
+    const h = await this._ambilHandle();
+    if (!h) return false;
+    try {
+      const izin = await h.queryPermission({ mode: 'readwrite' });
+      this._handle = h;
+      return izin === 'granted';
+    } catch { return false; }
+  },
+
+  /** Meminta izin kembali — HARUS dipanggil dari klik pengguna. */
+  async izinkanLagi() {
+    if (!this._handle) return false;
+    try {
+      const izin = await this._handle.requestPermission({ mode: 'readwrite' });
+      if (izin === 'granted') { await this.tulis(); return true; }
+    } catch { /* ditolak */ }
+    return false;
+  },
+
+  async namaBerkas() {
+    const h = this._handle || await this._ambilHandle();
+    return h ? h.name : null;
+  },
+
+  /* ── Menulis ── */
+  async tulis() {
+    if (!this._handle) return false;
+    try {
+      const izin = await this._handle.queryPermission({ mode: 'readwrite' });
+      if (izin !== 'granted') return false;
+      const w = await this._handle.createWritable();
+      await w.write(JSON.stringify(Store.data, null, 2));
+      await w.close();
+      Store.data.pengaturan.terakhirCadangan = new Date().toISOString();
+      localStorage.setItem(KEY, JSON.stringify(Store.data));   // tanpa memicu tulis ulang
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  /** Dipanggil tiap kali data berubah. Ditunda agar tidak menulis
+   *  berkali-kali saat pengguna mengetik cepat. */
+  jadwalkan() {
+    if (!this._handle) return;
+    clearTimeout(this._timer);
+    this._timer = setTimeout(() => this.tulis(), 1500);
+  },
+
+  /* ── Pengingat ── */
+  hariSejakCadangan() {
+    const s = Store.data.pengaturan.terakhirCadangan;
+    if (!s) return null;
+    const d = (Date.now() - new Date(s).getTime()) / 86400000;
+    return isNaN(d) ? null : Math.floor(d);
+  },
+
+  adaIsi() {
+    const d = Store.data;
+    return ['tugas', 'acara', 'transaksi', 'target', 'trade', 'catatanPasar', 'watchlist']
+      .some(k => (d[k] || []).length > 0);
+  },
+
+  /** true bila pembeli perlu diingatkan (punya data, belum/lama mencadangkan). */
+  perluDiingatkan() {
+    if (this._handle) return false;                 // sudah tertaut berkas
+    if (!this.adaIsi()) return false;
+    if (sessionStorage.getItem('bk.tutup') === '1') return false;
+    const h = this.hariSejakCadangan();
+    return h === null || h >= 7;
+  },
+
+  statusTeks() {
+    const h = this.hariSejakCadangan();
+    if (this._handle) return t('bk.autoOn');
+    if (h === null) return t('bk.never');
+    if (h === 0) return t('bk.today');
+    return t('bk.daysAgo', { n: h });
+  },
+
+  /** Unduh salinan JSON — jalur cadangan untuk browser tanpa File System API. */
+  unduhSalinan() {
+    UI.unduh(`lifedash-data-${UI.hariIni()}.json`, JSON.stringify(Store.data, null, 2));
+    Store.aturSetelan({ terakhirCadangan: new Date().toISOString() });
+    UI.toast(t('set.exported'));
+  },
+};
+
+
+/* ══ core/guide.js ══ */
+/* ══ Panduan di dalam aplikasi ════════════════════════════════════════
+   Pesaing menyertakan buku petunjuk; pembeli harus merasa paham dalam
+   dua menit. Panduan ini menyesuaikan tier — hanya menyebut modul yang
+   benar-benar ada di berkas yang mereka beli.
+   ═══════════════════════════════════════════════════════════════════ */
+
+const Guide = {
+  buka() {
+    const bagian = [];
+
+    bagian.push(this.blok('◆', t('gd.startTitle'), t('gd.startBody')));
+
+    bagian.push(this.blok('☑', t('nav.schedule'), t('gd.schedule')));
+    bagian.push(this.blok('◎', t('nav.finance'), t('gd.finance')));
+
+    bagian.push(this.blok('⛨', t('gd.safetyTitle'), t('gd.safetyBody')));
+    bagian.push(this.blok('⇄', t('gd.moveTitle'), t('gd.moveBody')));
+    bagian.push(this.blok('⚑', t('gd.privacyTitle'), t('gd.privacyBody')));
+
+    UI.modal({
+      lebar: 560,
+      judul: t('gd.title'),
+      isi: `<div style="display:grid;gap:14px">${bagian.join('')}</div>`,
+    });
+  },
+
+  blok(ikon, judul, isi) {
+    return `<div style="display:flex;gap:12px;align-items:flex-start">
+      <div style="width:28px;height:28px;flex-shrink:0;border-radius:8px;background:var(--accent-sf);
+                  color:var(--accent);display:grid;place-items:center;font-size:13px">${ikon}</div>
+      <div style="min-width:0">
+        <div style="font-size:13.5px;font-weight:650;margin-bottom:2px">${UI.esc(judul)}</div>
+        <div style="font-size:12.5px;color:var(--muted);line-height:1.6">${UI.esc(isi)}</div>
+      </div>
+    </div>`;
+  },
+};
+
+
+/* ══ core/seed.js ══ */
+/* ══ Data contoh ══════════════════════════════════════════════════════
+   Dipakai tombol "Explore with sample data". Semuanya fiktif dan netral —
+   tidak ada data pribadi pembuat. Tanggal dibuat relatif terhadap hari ini
+   supaya contohnya selalu terasa baru, kapan pun pembeli membukanya.
+   ═══════════════════════════════════════════════════════════════════ */
+
+function geserHari(n) {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function geserBulan(n, hari = 12) {
+  const d = new Date();
+  const hariIni = d.getDate();
+  d.setDate(1); d.setMonth(d.getMonth() + n);
+  // Untuk bulan berjalan, jangan melampaui hari ini — transaksi bertanggal
+  // besok terlihat seperti kesalahan di tangkapan layar & demo.
+  const h = (n === 0 && hari > hariIni) ? hariIni : hari;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(h).padStart(2, '0')}`;
+}
+
+function dataContoh() {
+  const id = () => Store.idBaru();
+
+  return {
+    versi: 1,
+    dibuat: new Date().toISOString(),
+    pengaturan: { bahasa: 'en', tema: 'light', mataUang: 'USD', awalPekan: 1, namaPengguna: '' },
+
+    tugas: [
+      { id: id(), judul: 'Review the week ahead',       selesai: false, prioritas: 'high', jatuhTempo: geserHari(0),  catatan: 'Block two hours for deep work.' },
+      { id: id(), judul: 'Pay electricity bill',        selesai: false, prioritas: 'high', jatuhTempo: geserHari(0),  catatan: '' },
+      { id: id(), judul: 'Draft project proposal',      selesai: false, prioritas: 'med',  jatuhTempo: geserHari(2),  catatan: 'Outline first, polish later.' },
+      { id: id(), judul: 'Book dentist appointment',    selesai: false, prioritas: 'low',  jatuhTempo: geserHari(6),  catatan: '' },
+      { id: id(), judul: 'Renew gym membership',        selesai: false, prioritas: 'med',  jatuhTempo: geserHari(-2), catatan: 'Overdue — call them.' },
+      { id: id(), judul: 'Back up laptop',              selesai: true,  prioritas: 'med',  jatuhTempo: geserHari(-3), catatan: '' },
+      { id: id(), judul: 'Send invoice to client',      selesai: true,  prioritas: 'high', jatuhTempo: geserHari(-5), catatan: '' },
+    ],
+
+    acara: [
+      { id: id(), judul: 'Team standup',        tanggal: geserHari(0), jam: '09:30', warna: '#4F46E5', catatan: '' },
+      { id: id(), judul: 'Lunch with Sam',      tanggal: geserHari(1), jam: '12:30', warna: '#059669', catatan: 'Riverside cafe' },
+      { id: id(), judul: 'Quarterly review',    tanggal: geserHari(4), jam: '14:00', warna: '#B45309', catatan: 'Prepare slides' },
+      { id: id(), judul: 'Flight to Singapore', tanggal: geserHari(11), jam: '07:15', warna: '#DC2626', catatan: 'Check in online' },
+    ],
+
+    transaksi: [
+      { id: id(), jenis: 'income',  kategori: 'Salary',        jumlah: 4200, tanggal: geserBulan(0, 1),  catatan: 'Monthly salary' },
+      { id: id(), jenis: 'income',  kategori: 'Freelance',     jumlah: 850,  tanggal: geserBulan(0, 9),  catatan: 'Website project' },
+      { id: id(), jenis: 'expense', kategori: 'Rent',          jumlah: 1400, tanggal: geserBulan(0, 2),  catatan: '' },
+      { id: id(), jenis: 'expense', kategori: 'Groceries',     jumlah: 320,  tanggal: geserBulan(0, 5),  catatan: '' },
+      { id: id(), jenis: 'expense', kategori: 'Groceries',     jumlah: 265,  tanggal: geserBulan(0, 15), catatan: '' },
+      { id: id(), jenis: 'expense', kategori: 'Transport',     jumlah: 140,  tanggal: geserBulan(0, 7),  catatan: 'Fuel + parking' },
+      { id: id(), jenis: 'expense', kategori: 'Eating out',    jumlah: 210,  tanggal: geserBulan(0, 11), catatan: '' },
+      { id: id(), jenis: 'expense', kategori: 'Subscriptions', jumlah: 64,   tanggal: geserBulan(0, 3),  catatan: 'Streaming + cloud' },
+      { id: id(), jenis: 'expense', kategori: 'Health',        jumlah: 95,   tanggal: geserBulan(0, 18), catatan: '' },
+
+      { id: id(), jenis: 'income',  kategori: 'Salary',        jumlah: 4200, tanggal: geserBulan(-1, 1) },
+      { id: id(), jenis: 'expense', kategori: 'Rent',          jumlah: 1400, tanggal: geserBulan(-1, 2) },
+      { id: id(), jenis: 'expense', kategori: 'Groceries',     jumlah: 540,  tanggal: geserBulan(-1, 12) },
+      { id: id(), jenis: 'expense', kategori: 'Transport',     jumlah: 175,  tanggal: geserBulan(-1, 8) },
+      { id: id(), jenis: 'expense', kategori: 'Eating out',    jumlah: 290,  tanggal: geserBulan(-1, 20) },
+
+      { id: id(), jenis: 'income',  kategori: 'Salary',        jumlah: 4000, tanggal: geserBulan(-2, 1) },
+      { id: id(), jenis: 'expense', kategori: 'Rent',          jumlah: 1400, tanggal: geserBulan(-2, 2) },
+      { id: id(), jenis: 'expense', kategori: 'Groceries',     jumlah: 495,  tanggal: geserBulan(-2, 14) },
+      { id: id(), jenis: 'expense', kategori: 'Travel',        jumlah: 620,  tanggal: geserBulan(-2, 22), catatan: 'Weekend trip' },
+
+      { id: id(), jenis: 'income',  kategori: 'Salary',        jumlah: 4000, tanggal: geserBulan(-3, 1) },
+      { id: id(), jenis: 'expense', kategori: 'Rent',          jumlah: 1400, tanggal: geserBulan(-3, 2) },
+      { id: id(), jenis: 'expense', kategori: 'Groceries',     jumlah: 510,  tanggal: geserBulan(-3, 10) },
+    ],
+
+    anggaran: [
+      { id: id(), kategori: 'Groceries',     batas: 600 },
+      { id: id(), kategori: 'Eating out',    batas: 250 },
+      { id: id(), kategori: 'Transport',     batas: 200 },
+      { id: id(), kategori: 'Subscriptions', batas: 80  },
+    ],
+
+    target: [
+      { id: id(), judul: 'Emergency fund', kategori: 'Money', targetTanggal: geserBulan(9, 28),
+        nilaiTarget: 12000, nilaiKini: 4600, catatan: 'Six months of expenses.',
+        langkah: [
+          { id: id(), teks: 'Open a separate savings account', selesai: true },
+          { id: id(), teks: 'Automate the monthly transfer',    selesai: true },
+          { id: id(), teks: 'Review and raise the amount',        selesai: false },
+        ] },
+      { id: id(), judul: 'Run a half marathon', kategori: 'Health', targetTanggal: geserBulan(5, 15),
+        nilaiTarget: 21, nilaiKini: 12, catatan: 'Longest run so far: 12 km.',
+        langkah: [
+          { id: id(), teks: 'Run 3× per week consistently', selesai: true },
+          { id: id(), teks: 'Reach 15 km long run',         selesai: false },
+          { id: id(), teks: 'Register for the race',        selesai: false },
+        ] },
+      { id: id(), judul: 'Read 24 books', kategori: 'Learning', targetTanggal: geserBulan(11, 31),
+        nilaiTarget: 24, nilaiKini: 17, catatan: '',
+        langkah: [{ id: id(), teks: 'Read 30 minutes before bed', selesai: true }] },
+    ],
+
+    trade: [
+      { id: id(), pasar: 'EUR/USD', arah: 'long',  masuk: 1.0820, keluar: 1.0905, ukuran: 10000, biaya: 4,
+        buka: geserHari(-26), tutup: geserHari(-25), alasan: 'Break above range high with momentum', emosi: 'calm', tautan: '', tag: 'breakout' },
+      { id: id(), pasar: 'BTC/USD', arah: 'long',  masuk: 61200, keluar: 59800, ukuran: 0.15, biaya: 12,
+        buka: geserHari(-22), tutup: geserHari(-21), alasan: 'Bought the dip without confirmation', emosi: 'fomo', tautan: '', tag: 'crypto' },
+      { id: id(), pasar: 'AAPL',    arah: 'long',  masuk: 182.4, keluar: 191.2, ukuran: 40, biaya: 2,
+        buka: geserHari(-18), tutup: geserHari(-12), alasan: 'Earnings beat, held through the week', emosi: 'confident', tautan: '', tag: 'stocks,earnings' },
+      // Kerugian terbesar sengaja datang dari trade "revenge" — pelajaran yang
+      // ingin ditunjukkan jurnal ini. Ukurannya dibuat proporsional agar
+      // ringkasan contoh tetap masuk akal (bukan minus ekstrem).
+      { id: id(), pasar: 'GBP/JPY', arah: 'short', masuk: 193.5, keluar: 194.8, ukuran: 300, biaya: 3,
+        buka: geserHari(-14), tutup: geserHari(-14), alasan: 'Counter-trend, no real setup', emosi: 'revenge', tautan: '', tag: 'mistake' },
+      { id: id(), pasar: 'XAU/USD', arah: 'long',  masuk: 2310, keluar: 2358, ukuran: 2, biaya: 5,
+        buka: geserHari(-9), tutup: geserHari(-7), alasan: 'Support retest after pullback', emosi: 'calm', tautan: '', tag: 'gold' },
+      { id: id(), pasar: 'TSLA',    arah: 'short', masuk: 248.0, keluar: 236.5, ukuran: 25, biaya: 2,
+        buka: geserHari(-5), tutup: geserHari(-3), alasan: 'Rejection at prior supply zone', emosi: 'confident', tautan: '', tag: 'stocks' },
+      { id: id(), pasar: 'ETH/USD', arah: 'long',  masuk: 3150, keluar: null, ukuran: 1.2, biaya: 0,
+        buka: geserHari(-1), tutup: null, alasan: 'Higher low forming on the daily', emosi: 'calm', tautan: '', tag: 'crypto' },
+    ],
+
+    catatanPasar: [
+      { id: id(), judul: 'Rate decision week', tanggal: geserHari(-3), tag: 'macro',
+        isi: 'Central bank meets Thursday. Expect thin liquidity Monday–Tuesday. Keep position size smaller than usual until the announcement is out of the way.' },
+      { id: id(), judul: 'What went wrong this month', tanggal: geserHari(-10), tag: 'review',
+        isi: 'Two of three losing trades were taken within an hour of a loss. The setups were not there — I was trying to win the money back. Rule for next month: after any loss, no new entry for two hours.' },
+      { id: id(), judul: 'Gold structure', tanggal: geserHari(-16), tag: 'idea',
+        isi: 'Holding above the prior breakout level. As long as that level holds on a daily close, the path of least resistance stays up.' },
+    ],
+
+    watchlist: [
+      { id: id(), simbol: 'SPY',     catatan: 'Watching for a weekly close above range high', target: '540' },
+      { id: id(), simbol: 'BTC/USD', catatan: 'Re-enter only above the prior high',           target: '64,000' },
+      { id: id(), simbol: 'EUR/USD', catatan: 'Range bound — fade the edges',                 target: '1.0750 / 1.0950' },
+      { id: id(), simbol: 'NVDA',    catatan: 'Earnings in three weeks',                      target: '—' },
+    ],
+  };
+}
+
+
+/* ══ modules/dashboard.js ══ */
+/* ══ Beranda ══════════════════════════════════════════════════════════
+   Isinya menyesuaikan tier: TJ fokus trading, Lite ringkas, Pro lengkap.
+   ═══════════════════════════════════════════════════════════════════ */
+
+const Dashboard = {
+  /* Bahasa Indonesia punya EMPAT waktu sapaan (pagi/siang/sore/malam),
+     bukan tiga seperti bahasa Inggris. Dengan tiga babak, jam 17.00 disapa
+     "Selamat siang" dan jam 03.00 disapa "Selamat pagi" — dua-duanya salah
+     dan langsung terasa oleh pembaca Indonesia. */
+  sapaan() {
+    const j = new Date().getHours();
+    if (j < 12) return t('dash.greetMorning');
+    if (j < 18) return t('dash.greetAfternoon');
+    return t('dash.greetEvening');
+  },
+
+  render() {
+    const nama = Store.data.pengaturan.namaPengguna;
+    const tgl = new Date().toLocaleDateString(UI.lokal(), { weekday: 'long', day: 'numeric', month: 'long' });
+
+    return `
+      <div class="head">
+        <div>
+          <h1>${UI.esc(this.sapaan())}${nama ? ', ' + UI.esc(nama) : ''}</h1>
+          <p>${UI.esc(tgl)}</p>
+        </div>
+      </div>
+      ${this.tangkapCepat()}
+      ${this.kartuStat()}
+      ${this.panel()}`;
+  },
+
+  /* Satu baris di Beranda untuk mencatat apa pun yang terlintas.
+     Dipasang di atas kartu statistik, bukan di bawahnya: kalau harus
+     digulir dulu, pikirannya sudah keburu lewat — dan itu persis keluhan
+     yang memunculkan fitur ini. */
+  tangkapCepat() {
+    return `
+      <form class="tangkap" id="tangkapCepat" autocomplete="off">
+        <input name="isi" maxlength="500" placeholder="${UI.esc(t('dash.quickPlaceholder'))}"
+          aria-label="${UI.esc(t('dash.quickPlaceholder'))}">
+        ${/* sengaja BUKAN btn-primary: ini aksi sekunder, tidak boleh
+              merebut perhatian dari angka-angka di bawahnya */''}
+        <button class="btn" type="submit">${UI.esc(t('dash.quickSave'))}</button>
+      </form>`;
+  },
+
+  pasangTangkap(root) {
+    const f = root.querySelector('#tangkapCepat');
+    if (!f) return;
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const kolom = f.querySelector('[name="isi"]');
+      const teks = (kolom.value || '').trim();
+      if (!teks) { kolom.focus(); return; }
+
+      // Baris pertama jadi judul, sisanya jadi isi — supaya kartunya tetap
+      // terbaca walau pengguna hanya mengetik satu kalimat.
+      const putus = teks.indexOf('\n');
+      const judul = (putus > 0 ? teks.slice(0, putus) : teks).slice(0, 60).trim() || t('note.untitled');
+      const isi = putus > 0 ? teks.slice(putus + 1).trim() : '';
+
+      Store.tambah('catatanPasar', { judul, isi, tanggal: UI.hariIni(), tag: '' });
+      kolom.value = '';
+      kolom.focus();                       // biar bisa langsung menulis lagi
+      UI.toast(t('dash.quickSaved'));
+    });
+  },
+
+  kartuStat() {
+    const k = [];
+
+    const tugas = Store.data.tugas.filter(x => !x.selesai);
+    const hariIni = tugas.filter(x => x.jatuhTempo === UI.hariIni()).length;
+    k.push(UI.stat(t('dash.openTasks'), UI.angka(tugas.length), `${hariIni} ${t('dash.dueToday').toLowerCase()}`));
+
+    const f = Finance.ringkas(UI.bulanIni());
+    k.push(UI.stat(t('dash.balance'), UI.uang(f.selisih, true), t('dash.thisMonth'), f.selisih >= 0 ? 'pos' : 'neg'));
+
+
+
+
+    return `<div class="grid grid-4" style="margin-bottom:16px">${k.join('')}</div>`;
+  },
+
+  panel() {
+    const p = [];
+
+    /* Tugas hari ini + terlewat */
+    const tugas = Store.data.tugas
+      .filter(x => !x.selesai && x.jatuhTempo && x.jatuhTempo <= UI.hariIni())
+      .sort((a, b) => a.jatuhTempo < b.jatuhTempo ? -1 : 1).slice(0, 6);
+
+    p.push(`<div class="card">
+      <h2>${UI.esc(t('dash.todayTasks'))}</h2>
+      ${tugas.length ? tugas.map(x => {
+        const telat = x.jatuhTempo < UI.hariIni();
+        return `<div class="row">
+          <input type="checkbox" data-dashToggle="${x.id}" aria-label="${UI.esc(x.judul)}">
+          <div class="row-main"><div class="row-t">${UI.esc(x.judul)}</div>
+            <div class="row-s">${telat ? `<span class="neg">${UI.esc(t('sch.overdue'))}</span> · ` : ''}${UI.tglPendek(x.jatuhTempo)}</div>
+          </div>
+        </div>`;
+      }).join('') : UI.kosong(t('dash.nothingToday'), '☀')}
+    </div>`);
+
+    /* Acara mendatang */
+    const acara = Store.data.acara
+      .filter(x => x.tanggal >= UI.hariIni())
+      .sort((a, b) => a.tanggal < b.tanggal ? -1 : 1).slice(0, 4);
+    if (acara.length) {
+      p.push(`<div class="card">
+        <h2>${UI.esc(t('dash.upcoming'))}</h2>
+        ${acara.map(x => `<div class="row">
+          <div style="width:4px;align-self:stretch;border-radius:3px;background:${UI.esc(x.warna || '#4F46E5')}"></div>
+          <div class="row-main"><div class="row-t">${UI.esc(x.judul)}</div>
+            <div class="row-s">${UI.tglPanjang(x.tanggal)}${x.jam ? ' · ' + UI.esc(x.jam) : ''}</div></div>
+        </div>`).join('')}
+      </div>`);
+    }
+
+    /* Transaksi terakhir */
+    const tx = [...Store.data.transaksi].sort((a, b) => a.tanggal < b.tanggal ? 1 : -1).slice(0, 5);
+    if (tx.length) {
+      p.push(`<div class="card">
+        <h2>${UI.esc(t('dash.recentTx'))}</h2>
+        ${tx.map(x => `<div class="row">
+          <div class="row-main"><div class="row-t">${UI.esc(x.kategori || '—')}</div>
+            <div class="row-s">${UI.tglPendek(x.tanggal)}${x.catatan ? ' · ' + UI.esc(x.catatan) : ''}</div></div>
+          <div class="row-v ${x.jenis === 'income' ? 'pos' : 'neg'}">
+            ${x.jenis === 'income' ? '+' : '−'}${UI.uang(x.jumlah).replace('−', '')}</div>
+        </div>`).join('')}
+      </div>`);
+    }
+
+
+
+    p.push(UI.upsell('up.generic'));
+
+    return `<div class="grid grid-2">${p.join('')}</div>`;
+  },
+
+  pasang(root) {
+    this.pasangTangkap(root);
+    root.querySelectorAll('[data-dashToggle]').forEach(c => c.onclick = () => {
+      Store.ubah('tugas', c.dataset.dashtoggle, { selesai: true });
+      UI.toast(t('common.saved'));
+      App.render();
+    });
+  },
+};
+
+
+/* ══ modules/schedule.js ══ */
+/* ══ Jadwal — tugas & acara ═══════════════════════════════════════════ */
+
+const Schedule = {
+  tab: 'tasks',
+  bulanLihat: null,                 // 'YYYY-MM' untuk kalender; null = bulan ini
+
+  render() {
+    return `
+      <div class="head">
+        <div><h1>${UI.esc(t('sch.title'))}</h1><p>${UI.esc(t('sch.sub'))}</p></div>
+        <div class="head-actions">
+          <button class="btn btn-primary" data-act="newTask">+ ${UI.esc(t('sch.newTask'))}</button>
+          <button class="btn" data-act="newEvent">+ ${UI.esc(t('sch.newEvent'))}</button>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab ${this.tab === 'tasks' ? 'on' : ''}" data-tab="tasks">${UI.esc(t('sch.tasks'))}</button>
+        <button class="tab ${this.tab === 'events' ? 'on' : ''}" data-tab="events">${UI.esc(t('sch.events'))}</button>
+        <button class="tab ${this.tab === 'cal' ? 'on' : ''}" data-tab="cal">${UI.esc(t('sch.calendar'))}</button>
+      </div>
+      ${this.tab === 'tasks' ? this.renderTugas()
+        : this.tab === 'events' ? this.renderAcara()
+        : this.renderKalender()}`;
+  },
+
+  /* ── Kalender bulanan ── */
+  renderKalender() {
+    const bln = this.bulanLihat || UI.bulanIni();
+    const [th, bl] = bln.split('-').map(Number);
+    const pertama = new Date(th, bl - 1, 1);
+    const jumlahHari = new Date(th, bl, 0).getDate();
+    const mulaiPekan = Store.data.pengaturan.awalPekan ?? 1;
+    const geser = (pertama.getDay() - mulaiPekan + 7) % 7;
+
+    const namaHari = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(2024, 0, 7 + ((mulaiPekan + i) % 7));   // 7 Jan 2024 = Minggu
+      namaHari.push(d.toLocaleDateString(UI.lokal(), { weekday: 'short' }));
+    }
+
+    const sel = [];
+    for (let i = 0; i < geser; i++) sel.push('<div class="cal-sel cal-kosong"></div>');
+
+    for (let d = 1; d <= jumlahHari; d++) {
+      const iso = `${th}-${String(bl).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const acara = Store.data.acara.filter(x => x.tanggal === iso);
+      const tugas = Store.data.tugas.filter(x => !x.selesai && x.jatuhTempo === iso);
+      const iniHariIni = iso === UI.hariIni();
+
+      sel.push(`<div class="cal-sel ${iniHariIni ? 'cal-kini' : ''}">
+        <div class="cal-tgl">${d}</div>
+        ${acara.slice(0, 2).map(a =>
+          `<div class="cal-item" style="border-left-color:${UI.esc(a.warna || '#4F46E5')}" title="${UI.esc(a.judul)}">${UI.esc(a.judul)}</div>`).join('')}
+        ${tugas.slice(0, 2).map(x =>
+          `<div class="cal-item cal-tugas" title="${UI.esc(x.judul)}">☑ ${UI.esc(x.judul)}</div>`).join('')}
+        ${(acara.length + tugas.length) > 4 ? `<div class="cal-lebih">+${acara.length + tugas.length - 4}</div>` : ''}
+      </div>`);
+    }
+
+    const judulBulan = pertama.toLocaleDateString(UI.lokal(), { month: 'long', year: 'numeric' });
+
+    return `<div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">
+        <h2 style="margin:0">${UI.esc(judulBulan)}</h2>
+        <div style="display:flex;gap:6px">
+          <button class="icon-btn" data-cal="-1" aria-label="prev">‹</button>
+          <button class="btn btn-sm" data-cal="0">${UI.esc(t('common.today'))}</button>
+          <button class="icon-btn" data-cal="1" aria-label="next">›</button>
+        </div>
+      </div>
+      <div class="cal-grid cal-kepala">${namaHari.map(h => `<div>${UI.esc(h)}</div>`).join('')}</div>
+      <div class="cal-grid">${sel.join('')}</div>
+    </div>`;
+  },
+
+  geserBulan(arah) {
+    if (arah === 0) { this.bulanLihat = null; return; }
+    const [th, bl] = (this.bulanLihat || UI.bulanIni()).split('-').map(Number);
+    const d = new Date(th, bl - 1 + arah, 1);
+    this.bulanLihat = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  },
+
+  /* ── Pengulangan (penghitung tanggal ada di UI, dipakai bersama Finance) ── */
+
+  /* ── Tugas ── */
+  renderTugas() {
+    const semua = Store.data.tugas;
+    const terbuka = semua.filter(x => !x.selesai).sort(this.urutTugas);
+    const selesai = semua.filter(x => x.selesai).slice(-12).reverse();
+
+    if (!semua.length) return `<div class="card">${UI.kosong(t('sch.emptyTasks'), '☑')}</div>`;
+
+    return `
+      <div class="card">
+        <h2>${UI.esc(t('sch.open'))} <span class="sub">${terbuka.length}</span></h2>
+        ${terbuka.length ? terbuka.map(x => this.barisTugas(x)).join('') : UI.kosong(t('sch.emptyTasks'), '✓')}
+      </div>
+      ${selesai.length ? `<div class="card">
+        <h2>${UI.esc(t('sch.done'))} <span class="sub">${selesai.length}</span></h2>
+        ${selesai.map(x => this.barisTugas(x)).join('')}
+      </div>` : ''}`;
+  },
+
+  urutTugas(a, b) {
+    const p = { high: 0, med: 1, low: 2 };
+    if (a.jatuhTempo && b.jatuhTempo && a.jatuhTempo !== b.jatuhTempo) return a.jatuhTempo < b.jatuhTempo ? -1 : 1;
+    if (!!a.jatuhTempo !== !!b.jatuhTempo) return a.jatuhTempo ? -1 : 1;
+    return (p[a.prioritas] ?? 1) - (p[b.prioritas] ?? 1);
+  },
+
+  barisTugas(x) {
+    const sisa = UI.selisihHari(x.jatuhTempo);
+    const telat = !x.selesai && sisa !== null && sisa < 0;
+    const hariIni = !x.selesai && sisa === 0;
+    const pLabel = { high: t('sch.high'), med: t('sch.med'), low: t('sch.low') }[x.prioritas] || '';
+    const pKelas = { high: 'tag-neg', med: 'tag-warn', low: 'tag-mute' }[x.prioritas] || 'tag-mute';
+
+    return `<div class="row">
+      <input type="checkbox" ${x.selesai ? 'checked' : ''} data-toggle="${x.id}" aria-label="${UI.esc(x.judul)}">
+      <div class="row-main">
+        <div class="row-t" style="${x.selesai ? 'text-decoration:line-through;opacity:.55' : ''}">${UI.esc(x.judul)}</div>
+        <div class="row-s">
+          ${x.jatuhTempo ? UI.tglPendek(x.jatuhTempo) : UI.esc(t('sch.noDue'))}
+          ${telat ? ` · <span class="neg">${UI.esc(t('sch.overdue'))}</span>` : ''}
+          ${hariIni ? ` · <span class="pos">${UI.esc(t('common.today'))}</span>` : ''}
+          ${x.catatan ? ' · ' + UI.esc(x.catatan) : ''}
+        </div>
+      </div>
+      ${x.ulang && x.ulang !== 'none' ? `<span class="tag tag-accent" title="${UI.esc(t('sch.repeats'))}">↻ ${UI.esc(t('sch.' + x.ulang))}</span>` : ''}
+      ${!x.selesai && pLabel ? `<span class="tag ${pKelas}">${UI.esc(pLabel)}</span>` : ''}
+      <button class="btn btn-sm" data-edit="${x.id}">${UI.esc(t('common.edit'))}</button>
+      <button class="btn btn-sm btn-danger" data-del="${x.id}">✕</button>
+    </div>`;
+  },
+
+  /* ── Acara ── */
+  renderAcara() {
+    const daftar = [...Store.data.acara].sort((a, b) =>
+      (a.tanggal + (a.jam || '')) < (b.tanggal + (b.jam || '')) ? -1 : 1);
+    const mendatang = daftar.filter(x => x.tanggal >= UI.hariIni());
+    const lalu = daftar.filter(x => x.tanggal < UI.hariIni()).slice(-8).reverse();
+
+    if (!daftar.length) return `<div class="card">${UI.kosong(t('sch.emptyEvents'), '◷')}</div>`;
+
+    const baris = x => {
+      const sisa = UI.selisihHari(x.tanggal);
+      return `<div class="row">
+        <div style="width:4px;align-self:stretch;border-radius:3px;background:${UI.esc(x.warna || '#4F46E5')}"></div>
+        <div class="row-main">
+          <div class="row-t">${UI.esc(x.judul)}</div>
+          <div class="row-s">${UI.tglPanjang(x.tanggal)}${x.jam ? ' · ' + UI.esc(x.jam) : ''}${x.catatan ? ' · ' + UI.esc(x.catatan) : ''}</div>
+        </div>
+        ${sisa === 0 ? `<span class="tag tag-accent">${UI.esc(t('common.today'))}</span>`
+          : sisa > 0 ? `<span class="tag tag-mute">${sisa}d</span>` : ''}
+        <button class="btn btn-sm" data-editEvent="${x.id}">${UI.esc(t('common.edit'))}</button>
+        <button class="btn btn-sm btn-danger" data-delEvent="${x.id}">✕</button>
+      </div>`;
+    };
+
+    return `
+      <div class="card">
+        <h2>${UI.esc(t('dash.upcoming'))} <span class="sub">${mendatang.length}</span></h2>
+        ${mendatang.length ? mendatang.map(baris).join('') : UI.kosong(t('sch.emptyEvents'), '◷')}
+      </div>
+      ${lalu.length ? `<div class="card"><h2>${UI.esc(t('sch.events'))}</h2>${lalu.map(baris).join('')}</div>` : ''}`;
+  },
+
+  /* ── Form ── */
+  formTugas(x = {}) {
+    UI.modal({
+      judul: x.id ? t('common.edit') : t('sch.newTask'),
+      isi: [
+        UI.field(t('sch.taskTitle'), `<input name="judul" value="${UI.esc(x.judul || '')}" placeholder="${UI.esc(t('sch.taskTitle'))}">`),
+        `<div class="form-row">
+          ${UI.field(t('sch.priority'), `<select name="prioritas">${UI.opsi([['high', t('sch.high')], ['med', t('sch.med')], ['low', t('sch.low')]], x.prioritas || 'med')}</select>`)}
+          ${UI.field(t('sch.due'), `<input type="date" name="jatuhTempo" value="${UI.esc(x.jatuhTempo || '')}">`)}
+        </div>`,
+        UI.field(t('sch.repeats'), `<select name="ulang">${UI.opsi([
+          ['none', t('common.none')], ['daily', t('sch.daily')],
+          ['weekly', t('sch.weekly')], ['monthly', t('sch.monthly')]], x.ulang || 'none')}</select>`),
+        UI.field(t('common.notes'), `<textarea name="catatan" rows="2">${UI.esc(x.catatan || '')}</textarea>`),
+      ].join(''),
+      onSimpan: v => {
+        if (!v.judul.trim()) { UI.toast(t('common.required')); return false; }
+        const isi = { judul: v.judul.trim(), prioritas: v.prioritas, jatuhTempo: v.jatuhTempo, ulang: v.ulang, catatan: v.catatan.trim() };
+        if (x.id) Store.ubah('tugas', x.id, isi);
+        else Store.tambah('tugas', { ...isi, selesai: false });
+        UI.toast(t('common.saved'));
+        App.render();
+      },
+    });
+  },
+
+  formAcara(x = {}) {
+    UI.modal({
+      judul: x.id ? t('common.edit') : t('sch.newEvent'),
+      isi: [
+        UI.field(t('common.name'), `<input name="judul" value="${UI.esc(x.judul || '')}">`),
+        `<div class="form-row">
+          ${UI.field(t('common.date'), `<input type="date" name="tanggal" value="${UI.esc(x.tanggal || UI.hariIni())}">`)}
+          ${UI.field(t('sch.time'), `<input type="time" name="jam" value="${UI.esc(x.jam || '')}">`)}
+        </div>`,
+        UI.field(t('common.notes'), `<input name="catatan" value="${UI.esc(x.catatan || '')}">`),
+      ].join(''),
+      onSimpan: v => {
+        if (!v.judul.trim()) { UI.toast(t('common.required')); return false; }
+        const isi = { judul: v.judul.trim(), tanggal: v.tanggal, jam: v.jam, catatan: v.catatan.trim() };
+        if (x.id) Store.ubah('acara', x.id, isi);
+        else Store.tambah('acara', { ...isi, warna: '#4F46E5' });
+        UI.toast(t('common.saved'));
+        App.render();
+      },
+    });
+  },
+
+  /** Membuat salinan tugas untuk periode berikutnya. Dipakai saat sebuah
+   *  tugas berulang ditandai selesai, supaya tidak perlu mengetik ulang. */
+  buatUlangan(x) {
+    if (!x.ulang || x.ulang === 'none') return;
+    const dasar = x.jatuhTempo || UI.hariIni();
+    const berikut = UI.tanggalBerikut(dasar, x.ulang);
+    if (!berikut) return;
+    // Jangan menumpuk bila salinan untuk tanggal itu sudah ada
+    const sudahAda = Store.data.tugas.some(y =>
+      y.judul === x.judul && y.jatuhTempo === berikut && !y.selesai);
+    if (sudahAda) return;
+    Store.tambah('tugas', {
+      judul: x.judul, prioritas: x.prioritas, jatuhTempo: berikut,
+      ulang: x.ulang, catatan: x.catatan, selesai: false,
+    });
+    UI.toast(t('sch.nextCreated', { d: UI.tglPendek(berikut) }));
+  },
+
+  /* ── Peristiwa ── */
+  pasang(root) {
+    root.querySelectorAll('[data-tab]').forEach(b =>
+      b.onclick = () => { this.tab = b.dataset.tab; App.render(); });
+
+    root.querySelector('[data-act="newTask"]').onclick = () => this.formTugas();
+    root.querySelector('[data-act="newEvent"]').onclick = () => this.formAcara();
+
+    root.querySelectorAll('[data-cal]').forEach(b =>
+      b.onclick = () => { this.geserBulan(+b.dataset.cal); App.render(); });
+
+    root.querySelectorAll('[data-toggle]').forEach(c => c.onclick = () => {
+      const x = Store.cari('tugas', c.dataset.toggle);
+      Store.ubah('tugas', c.dataset.toggle, { selesai: !x.selesai });
+      // Tugas berulang: begitu diselesaikan, langsung siapkan giliran berikutnya
+      if (!x.selesai) Schedule.buatUlangan(x);
+      App.render();
+    });
+    root.querySelectorAll('[data-edit]').forEach(b =>
+      b.onclick = () => this.formTugas(Store.cari('tugas', b.dataset.edit)));
+    root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+      UI.konfirmasi(t('common.confirmDelete'), () => {
+        Store.hapus('tugas', b.dataset.del); UI.toast(t('common.deleted')); App.render();
+      });
+    });
+    root.querySelectorAll('[data-editEvent]').forEach(b =>
+      b.onclick = () => this.formAcara(Store.cari('acara', b.dataset.editevent)));
+    root.querySelectorAll('[data-delEvent]').forEach(b => b.onclick = () => {
+      UI.konfirmasi(t('common.confirmDelete'), () => {
+        Store.hapus('acara', b.dataset.delevent); UI.toast(t('common.deleted')); App.render();
+      });
+    });
+  },
+};
+
+
+/* ══ modules/finance.js ══ */
+/* ══ Keuangan ═════════════════════════════════════════════════════════
+   Lite  : catatan transaksi + ringkasan bulan berjalan.
+   Pro   : tambah anggaran per kategori, rincian kategori, tren 6 bulan.
+   ═══════════════════════════════════════════════════════════════════ */
+
+const Finance = {
+  tab: 'tx',
+
+  /* Bulan yang sedang dilihat. null = bulan berjalan.
+     Sebelum ini halaman Keuangan selalu terkunci di bulan berjalan dan
+     daftarnya hanya menampilkan 60 transaksi terakhir — setelah setahun
+     pemakaian, ratusan transaksi lama TIDAK BISA DILIHAT sama sekali
+     meski datanya utuh. (Ketahuan dari uji beban 18 bulan, 18 Nov 2026.) */
+  bulan: null,
+
+  /* ── Hitungan ── */
+  bulanDari(iso) { return (iso || '').slice(0, 7); },
+
+  bulanAktif() { return this.bulan || UI.bulanIni(); },
+
+  labelBulan(bulan) {
+    const d = new Date(bulan + '-01T12:00:00');
+    return isNaN(d) ? bulan : d.toLocaleDateString(UI.lokal(), { month: 'long', year: 'numeric' });
+  },
+
+  geserBulan(bulan, langkah) {
+    const [y, m] = bulan.split('-').map(Number);
+    const d = new Date(y, m - 1 + langkah, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  },
+
+  /** Batas penelusuran: dari transaksi paling tua sampai paling baru,
+   *  selalu mencakup bulan berjalan. Tanpa ini pengguna bisa menggeser
+   *  tanpa henti ke bulan-bulan kosong. */
+  rentang() {
+    const bulanTx = Store.data.transaksi.map(x => this.bulanDari(x.tanggal)).filter(Boolean);
+    const kini = UI.bulanIni();
+    return {
+      awal: bulanTx.length ? [...bulanTx, kini].sort()[0] : kini,
+      akhir: bulanTx.length ? [...bulanTx, kini].sort().slice(-1)[0] : kini,
+    };
+  },
+
+  /** Transaksi berulang (sewa, gaji, langganan) dibuat otomatis saat jatuh
+   *  tempo. Dijalankan sekali tiap aplikasi dibuka. Aman diulang: tiap entri
+   *  menyimpan `berikutnya`, jadi tidak pernah dobel. */
+  jalankanBerulang() {
+    const hariIni = UI.hariIni();
+    let dibuat = 0;
+
+    Store.data.transaksi.filter(x => x.ulang && x.ulang !== 'none' && x.berikutnya).forEach(induk => {
+      let next = induk.berikutnya;
+      let penjaga = 0;                       // cegah putaran tak berujung
+      while (next && next <= hariIni && penjaga++ < 60) {
+        Store.tambah('transaksi', {
+          jenis: induk.jenis, jumlah: induk.jumlah, kategori: induk.kategori,
+          tanggal: next, catatan: induk.catatan, dariUlang: induk.id,
+        });
+        dibuat++;
+        next = UI.tanggalBerikut(next, induk.ulang);
+      }
+      if (next !== induk.berikutnya) Store.ubah('transaksi', induk.id, { berikutnya: next });
+    });
+
+    return dibuat;
+  },
+
+  ringkas(bulan) {
+    const tx = Store.data.transaksi.filter(x => this.bulanDari(x.tanggal) === bulan);
+    const masuk = tx.filter(x => x.jenis === 'income').reduce((s, x) => s + (+x.jumlah || 0), 0);
+    const keluar = tx.filter(x => x.jenis === 'expense').reduce((s, x) => s + (+x.jumlah || 0), 0);
+    return { masuk, keluar, selisih: masuk - keluar, jumlahTx: tx.length };
+  },
+
+  perKategori(bulan) {
+    const peta = {};
+    Store.data.transaksi
+      .filter(x => x.jenis === 'expense' && this.bulanDari(x.tanggal) === bulan)
+      .forEach(x => { peta[x.kategori || '—'] = (peta[x.kategori || '—'] || 0) + (+x.jumlah || 0); });
+    return Object.entries(peta).map(([l, v]) => ({ l, v })).sort((a, b) => b.v - a.v);
+  },
+
+  render() {
+    const bulan = this.bulanAktif();
+    const r = this.ringkas(bulan);
+    const sub = bulan === UI.bulanIni() ? t('dash.thisMonth') : this.labelBulan(bulan);
+    const batas = this.rentang();
+
+    return `
+      <div class="head">
+        <div><h1>${UI.esc(t('fin.title'))}</h1><p>${UI.esc(t('fin.sub'))}</p></div>
+        <div class="head-actions">
+          <button class="btn btn-primary" data-act="newTx">+ ${UI.esc(t('fin.newTx'))}</button>
+        </div>
+      </div>
+
+      <div class="bulan-nav">
+        <button class="icon-btn" data-bulan="-1" title="${UI.esc(t('fin.prevMonth'))}"
+          aria-label="${UI.esc(t('fin.prevMonth'))}" ${bulan <= batas.awal ? 'disabled' : ''}>‹</button>
+        <strong>${UI.esc(this.labelBulan(bulan))}</strong>
+        <button class="icon-btn" data-bulan="1" title="${UI.esc(t('fin.nextMonth'))}"
+          aria-label="${UI.esc(t('fin.nextMonth'))}" ${bulan >= batas.akhir ? 'disabled' : ''}>›</button>
+        ${bulan !== UI.bulanIni() ? `<button class="btn btn-sm" data-bulan="kini">${UI.esc(t('fin.goToday'))}</button>` : ''}
+      </div>
+
+      <div class="grid grid-3" style="margin-bottom:16px">
+        ${UI.stat(t('fin.income'), UI.uang(r.masuk), sub, 'pos')}
+        ${UI.stat(t('fin.expense'), UI.uang(r.keluar), sub, 'neg')}
+        ${UI.stat(t('fin.net'), UI.uang(r.selisih, true), `${r.jumlahTx} ${t('fin.transactions').toLowerCase()}`, r.selisih >= 0 ? 'pos' : 'neg')}
+      </div>
+
+
+      ${this.renderTx(bulan)}
+      <div style="margin-top:14px">${UI.upsell('up.charts')}</div>
+      `;
+  },
+
+  /* ── Transaksi ──────────────────────────────────────────────────────
+     Disaring per bulan. Dulu memotong di 60 transaksi TERBARU lintas waktu,
+     jadi sisanya tak terjangkau; dengan penyaringan bulan jumlah barisnya
+     terbatas sendiri (sekitar 30 per bulan) dan semua bulan bisa dibuka. */
+  renderTx(bulan) {
+    const tx = Store.data.transaksi
+      .filter(x => this.bulanDari(x.tanggal) === bulan)
+      .sort((a, b) => a.tanggal < b.tanggal ? 1 : -1);
+    // Bedakan "belum punya apa-apa sama sekali" dari "bulan ini saja kosong" —
+    // pengguna baru tidak seharusnya disambut kalimat tentang bulan.
+    if (!tx.length) return `<div class="card">${UI.kosong(
+      Store.data.transaksi.length ? t('fin.emptyMonth') : t('fin.emptyTx'), '◎')}</div>`;
+
+    return `<div class="card">
+      <h2>${UI.esc(t('fin.transactions'))} <span class="sub">${UI.esc(this.labelBulan(bulan))} · ${tx.length}</span></h2>
+      <div class="tbl-wrap"><table>
+        <thead><tr>
+          <th>${UI.esc(t('common.date'))}</th><th>${UI.esc(t('common.category'))}</th>
+          <th>${UI.esc(t('common.notes'))}</th><th class="r">${UI.esc(t('common.amount'))}</th><th></th>
+        </tr></thead>
+        <tbody>${tx.map(x => `
+          <tr>
+            <td>${UI.tglPendek(x.tanggal)}</td>
+            <td>${UI.esc(x.kategori || '—')}</td>
+            <td style="color:var(--faint);max-width:260px;overflow:hidden;text-overflow:ellipsis">${UI.esc(x.catatan || '')}</td>
+            <td class="r ${x.jenis === 'income' ? 'pos' : 'neg'}">
+              ${x.jenis === 'income' ? '+' : '−'}${UI.uang(x.jumlah).replace('−', '')}
+            </td>
+            <td class="r">
+              <button class="btn btn-sm" data-editTx="${x.id}">${UI.esc(t('common.edit'))}</button>
+              <button class="btn btn-sm btn-danger" data-delTx="${x.id}">✕</button>
+            </td>
+          </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+  },
+
+
+  formTx(x = {}) {
+    const kategori = [...new Set(Store.data.transaksi.map(a => a.kategori).filter(Boolean))];
+    UI.modal({
+      judul: x.id ? t('common.edit') : t('fin.newTx'),
+      isi: [
+        `<div class="form-row">
+          ${/* label dulu tertulis "Category / Income" — salah kunci teks, dan membingungkan
+                karena ada kolom Category betulan tepat di bawahnya */''}
+          ${UI.field(t('fin.expense') + ' / ' + t('fin.income'), `<select name="jenis">${UI.opsi([['expense', t('fin.expense')], ['income', t('fin.income')]], x.jenis || 'expense')}</select>`)}
+          ${UI.field(t('common.amount'), `<input type="number" step="any" min="0" name="jumlah" value="${UI.esc(x.jumlah ?? '')}">`)}
+        </div>`,
+        `<div class="form-row">
+          ${UI.field(t('common.category'), `<input name="kategori" value="${UI.esc(x.kategori || '')}" list="txKat">
+            <datalist id="txKat">${kategori.map(k => `<option value="${UI.esc(k)}">`).join('')}</datalist>`)}
+          ${UI.field(t('common.date'), `<input type="date" name="tanggal" value="${UI.esc(x.tanggal || UI.hariIni())}">`)}
+        </div>`,
+        UI.field(t('common.notes'), `<input name="catatan" value="${UI.esc(x.catatan || '')}">`),
+        UI.field(t('sch.repeats'), `<select name="ulang">${UI.opsi([
+          ['none', t('common.none')], ['daily', t('sch.daily')],
+          ['weekly', t('sch.weekly')], ['monthly', t('sch.monthly')]], x.ulang || 'none')}</select>
+          <div style="font-size:11px;color:var(--faint);margin-top:4px">${UI.esc(t('fin.repeatHint'))}</div>`),
+      ].join(''),
+      onSimpan: v => {
+        if (!(+v.jumlah > 0)) { UI.toast(t('common.required')); return false; }
+        const tgl = v.tanggal || UI.hariIni();
+        const isi = {
+          jenis: v.jenis, jumlah: +v.jumlah, kategori: v.kategori.trim() || '—',
+          tanggal: tgl, catatan: v.catatan.trim(), ulang: v.ulang,
+          // Entri berulang menyimpan jadwal berikutnya; penghasil otomatis
+          // memakainya saat aplikasi dibuka agar tidak pernah dobel.
+          berikutnya: v.ulang && v.ulang !== 'none' ? UI.tanggalBerikut(tgl, v.ulang) : null,
+        };
+        if (x.id) Store.ubah('transaksi', x.id, isi); else Store.tambah('transaksi', isi);
+        // Ikut pindah ke bulan entri yang baru disimpan. Tanpa ini, menambah
+        // transaksi bertanggal hari ini sementara sedang melihat bulan lain
+        // membuatnya seolah hilang — "sudah disimpan tapi tidak muncul".
+        const bulanBaru = this.bulanDari(tgl);
+        this.bulan = bulanBaru === UI.bulanIni() ? null : bulanBaru;
+        UI.toast(t('common.saved')); App.render();
+      },
+    });
+  },
+
+  pasang(root) {
+    const tabs = root.querySelectorAll('[data-tab]');
+    tabs.forEach(b => b.onclick = () => { this.tab = b.dataset.tab; App.render(); });
+
+    root.querySelectorAll('[data-bulan]').forEach(b => b.onclick = () => {
+      const v = b.dataset.bulan;
+      this.bulan = v === 'kini' ? null : this.geserBulan(this.bulanAktif(), +v);
+      if (this.bulan === UI.bulanIni()) this.bulan = null;
+      App.render();
+    });
+
+    root.querySelector('[data-act="newTx"]').onclick = () => this.formTx();
+    root.querySelectorAll('[data-editTx]').forEach(b =>
+      b.onclick = () => this.formTx(Store.cari('transaksi', b.dataset.edittx)));
+    root.querySelectorAll('[data-delTx]').forEach(b => b.onclick = () => {
+      UI.konfirmasi(t('common.confirmDelete'), () => {
+        Store.hapus('transaksi', b.dataset.deltx); UI.toast(t('common.deleted')); App.render();
+      });
+    });
+
+  },
+};
+
+
+/* ══ modules/market.js ══ */
+/* ══ Catatan Pasar ════════════════════════════════════════════════════
+   Sengaja TANPA harga langsung: tidak ada API, tidak ada kunci, tidak ada
+   koneksi keluar. Pembeli cukup membuka berkas dan semuanya jalan.
+   ═══════════════════════════════════════════════════════════════════ */
+
+const Market = {
+  tab: 'notes',
+  tampil: 10,           // catatan yang dibuka; bertambah lewat "tampilkan lama"
+
+  /* Judulnya menyesuaikan produk: di Lite & Pro ini "Catatan" biasa, di
+     Trading Journal ia tetap "Catatan Pasar". Modul dan datanya sama. */
+  judul() {
+    return { h: t('note.title'), s: t('note.sub') };
+  },
+
+  render() {
+    const j = this.judul();
+    return `
+      <div class="head">
+        <div><h1>${UI.esc(j.h)}</h1><p>${UI.esc(j.s)}</p></div>
+        <div class="head-actions">
+          <button class="btn btn-primary" data-act="newNote">+ ${UI.esc(t('mkt.newNote'))}</button>
+        </div>
+      </div>
+      ${this.tab === 'watch' && this.renderWatch ? this.renderWatch() : this.renderCatatan()}`;
+  },
+
+  /* Catatan ditampilkan bertahap. Setelah 18 bulan pemakaian jumlahnya
+     bisa puluhan, dan semuanya terbuka sekaligus menghasilkan halaman
+     sepanjang 9.269 px. (Uji beban 18 Nov 2026.) */
+  renderCatatan() {
+    const semua = [...Store.data.catatanPasar].sort((a, b) => a.tanggal < b.tanggal ? 1 : -1);
+    if (!semua.length) return `<div class="card">${UI.kosong(t('mkt.emptyNotes'), '✎')}</div>`;
+
+    const daftar = semua.slice(0, this.tampil);
+    const sisa = semua.length - daftar.length;
+
+    return daftar.map(n => `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:7px">
+        <div style="min-width:0">
+          <h2 style="margin-bottom:2px">${UI.esc(n.judul)}</h2>
+          <div style="font-size:11.5px;color:var(--faint)">
+            ${UI.tglPanjang(n.tanggal)}${n.tag ? ` · <span class="tag tag-mute">${UI.esc(n.tag)}</span>` : ''}
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          <button class="btn btn-sm" data-editNote="${n.id}">${UI.esc(t('common.edit'))}</button>
+          <button class="btn btn-sm btn-danger" data-delNote="${n.id}">✕</button>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--muted);white-space:pre-wrap;line-height:1.6">${UI.esc(n.isi)}</p>
+    </div>`).join('')
+      + (sisa > 0 ? `<button class="btn" data-lagi style="width:100%">
+          ${UI.esc(t('mkt.more'))} (${UI.angka(sisa)})</button>` : '');
+  },
+
+
+  formCatatan(x = {}) {
+    UI.modal({
+      lebar: 520,
+      judul: x.id ? t('common.edit') : t('mkt.newNote'),
+      isi: [
+        UI.field(t('common.name'), `<input name="judul" value="${UI.esc(x.judul || '')}">`),
+        `<div class="form-row">
+          ${UI.field(t('common.date'), `<input type="date" name="tanggal" value="${UI.esc(x.tanggal || UI.hariIni())}">`)}
+          ${UI.field(t('trd.tags'), `<input name="tag" value="${UI.esc(x.tag || '')}" placeholder="macro, idea, review">`)}
+        </div>`,
+        UI.field(t('common.notes'), `<textarea name="isi" rows="6">${UI.esc(x.isi || '')}</textarea>`),
+      ].join(''),
+      onSimpan: v => {
+        if (!v.judul.trim()) { UI.toast(t('common.required')); return false; }
+        const isi = { judul: v.judul.trim(), tanggal: v.tanggal, tag: v.tag.trim(), isi: v.isi.trim() };
+        if (x.id) Store.ubah('catatanPasar', x.id, isi); else Store.tambah('catatanPasar', isi);
+        UI.toast(t('common.saved')); App.render();
+      },
+    });
+  },
+
+
+  pasang(root) {
+    root.querySelectorAll('[data-tab]').forEach(b =>
+      b.onclick = () => { this.tab = b.dataset.tab; App.render(); });
+    const lagi = root.querySelector('[data-lagi]');
+    if (lagi) lagi.onclick = () => { this.tampil += 20; App.render(); };
+    root.querySelector('[data-act="newNote"]').onclick = () => this.formCatatan();
+    // Tombol daftar pantau tidak ada di Lite — jangan asumsikan ia selalu ada.
+    const ns = root.querySelector('[data-act="newSym"]');
+    if (ns) ns.onclick = () => this.formSimbol();
+    root.querySelectorAll('[data-editNote]').forEach(b =>
+      b.onclick = () => this.formCatatan(Store.cari('catatanPasar', b.dataset.editnote)));
+    root.querySelectorAll('[data-delNote]').forEach(b => b.onclick = () => {
+      UI.konfirmasi(t('common.confirmDelete'), () => {
+        Store.hapus('catatanPasar', b.dataset.delnote); UI.toast(t('common.deleted')); App.render();
+      });
+    });
+    root.querySelectorAll('[data-editSym]').forEach(b =>
+      b.onclick = () => this.formSimbol(Store.cari('watchlist', b.dataset.editsym)));
+    root.querySelectorAll('[data-delSym]').forEach(b => b.onclick = () => {
+      UI.konfirmasi(t('common.confirmDelete'), () => {
+        Store.hapus('watchlist', b.dataset.delsym); UI.toast(t('common.deleted')); App.render();
+      });
+    });
+  },
+};
+
+
+/* ══ core/app.js ══ */
+/* ══ Aplikasi — navigasi, pengaturan, dan boot ════════════════════════ */
+
+const App = {
+  halaman: 'dashboard',
+
+  /* Menu disusun dari fitur yang aktif di tier ini */
+  // `pendek` dipakai pada bilah bawah di HP — label panjang seperti
+  // "Market Notes" akan terpotong jadi "Market No…" kalau tidak diberi versi ringkas.
+  menu() {
+    const m = [{ id: 'dashboard', ikon: '◧', label: t('nav.dashboard'), pendek: t('nav.dashboardShort'), mod: Dashboard }];
+    m.push({ id: 'schedule', ikon: '☑', label: t('nav.schedule'), mod: Schedule });
+    m.push({ id: 'finance',  ikon: '◎', label: t('nav.finance'),  mod: Finance });
+    /* Modul yang sama, bingkai berbeda: di Lite & Pro ia catatan umum, di
+       Trading Journal ia catatan pasar. Datanya identik. */
+    m.push({ id: 'market', ikon: '✎', label: t('nav.notes'), mod: Market });
+    return m;
+  },
+
+  render() {
+    const menu = this.menu();
+    const aktif = menu.find(x => x.id === this.halaman) || menu[0];
+    this.halaman = aktif.id;
+
+    /* Sidebar */
+    document.getElementById('navItems').innerHTML = menu.map(x =>
+      `<button class="nav-item ${x.id === this.halaman ? 'on' : ''}" data-go="${x.id}" title="${UI.esc(x.label)}">
+        <span class="ico">${x.ikon}</span>
+        <span class="lbl">${UI.esc(x.label)}</span>
+        <span class="lbl-pendek">${UI.esc(x.pendek || x.label)}</span>
+      </button>`).join('');
+    document.querySelectorAll('[data-go]').forEach(b =>
+      b.onclick = () => { this.halaman = b.dataset.go; window.scrollTo(0, 0); this.render(); });
+
+    /* Isi halaman */
+    const view = document.getElementById('view');
+    view.innerHTML = aktif.mod.render();
+    aktif.mod.pasang(view);
+
+    /* Teks statis di kerangka HTML. Penanda `data-i18n` sudah ada sejak awal
+       tapi TIDAK PERNAH dibaca siapa pun, jadi footer tetap berbahasa Inggris
+       walau aplikasi disetel ke Indonesia. (Ditemukan audit statis, 24 Nov 2026.) */
+    document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
+
+    document.getElementById('brandName').textContent = 'LifeDash';
+    document.getElementById('brandTier').textContent = BUILD.nama.replace('LifeDash ', '');
+    document.getElementById('footBrand').textContent = `${BUILD.nama} v${BUILD.versi}`;
+    document.documentElement.lang = Store.data.pengaturan.bahasa || 'en';
+  },
+
+  terapkanTema() {
+    document.documentElement.dataset.theme = 'light';
+  },
+
+  /* ── Pengaturan ── */
+  bukaPengaturan() {
+    const p = Store.data.pengaturan;
+    const isi = [
+      UI.field(t('set.yourName'), `<input name="namaPengguna" value="${UI.esc(p.namaPengguna || '')}">`),
+
+      UI.field(t('fin.currency'), `<select name="mataUang">${UI.opsi(Object.keys(MATA_UANG).map(k => [k, k]), p.mataUang)}</select>`),
+
+
+      /* Cadangan DAN pemulihan tersedia di SEMUA tier — kehilangan data
+         merusak kepercayaan merek, jadi menyelamatkan data sendiri bukan
+         fitur premium. Impor diletakkan tepat di sebelah Unduh supaya
+         pasangannya terlihat jelas. Yang tetap Pro: ekspor CSV. */
+      `<div style="border-top:1px solid var(--border);padding-top:13px;margin-top:4px">
+        <div style="font-size:11.5px;font-weight:650;color:var(--faint);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px">
+          ${UI.esc(t('set.backup'))}
+        </div>
+        <div id="bkStatus" style="font-size:12px;color:var(--muted);margin-bottom:9px"></div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
+          <button class="btn btn-sm" data-x="link">${UI.esc(t('bk.linkFile'))}</button>
+          <button class="btn btn-sm" data-x="download">${UI.esc(t('bk.download'))}</button>
+          <button class="btn btn-sm" data-x="import">${UI.esc(t('set.import'))}</button>
+        </div>
+      </div>`,
+
+      `<div style="border-top:1px solid var(--border);padding-top:13px;margin-top:4px">
+        <div style="font-size:11.5px;font-weight:650;color:var(--faint);text-transform:uppercase;letter-spacing:.04em;margin-bottom:9px">
+          ${UI.esc(t('set.data'))}
+        </div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
+          <button class="btn btn-sm" data-x="guide">${UI.esc(t('set.guide'))}</button>
+          <button class="btn btn-sm" data-x="sample">${UI.esc(t('set.loadSample'))}</button>
+          <button class="btn btn-sm btn-danger" data-x="reset">${UI.esc(t('set.reset'))}</button>
+        </div>
+        <input type="file" id="fileIn" accept="application/json,.json" hidden>
+      </div>`,
+
+      `<div style="margin-top:6px">${UI.upsell('up.generic')}</div>`,
+
+      `<p style="font-size:11px;color:var(--faint);margin-top:6px">
+        ${UI.esc(BUILD.nama)} v${UI.esc(BUILD.versi)} · DashForge<br>${UI.esc(t('foot.local'))}.
+      </p>`,
+    ].join('');
+
+    const tutup = UI.modal({
+      judul: t('set.title'),
+      isi,
+      onSimpan: v => {
+        Store.aturSetelan({
+          namaPengguna: (v.namaPengguna || '').trim(),
+          mataUang: v.mataUang || Store.data.pengaturan.mataUang,
+        });
+        this.terapkanTema();
+        this.render();
+        UI.toast(t('common.saved'));
+      },
+    });
+
+    const akar = document.getElementById('modalRoot');
+    const klik = (nama, fn) => {
+      const b = akar.querySelector(`[data-x="${nama}"]`);
+      if (b) b.onclick = fn;
+    };
+
+    /* ── Cadangan (semua tier) ── */
+    const segarkanStatus = async () => {
+      const el = akar.querySelector('#bkStatus');
+      if (!el) return;
+      const nama = await Backup.namaBerkas();
+      el.innerHTML = Backup.statusTeks() + (nama ? ` · <b>${UI.esc(nama)}</b>` : '');
+    };
+    segarkanStatus();
+
+    klik('link', async () => {
+      if (await Backup.hubungkan()) { segarkanStatus(); this.perbaruiBanner(); }
+    });
+    klik('download', () => { Backup.unduhSalinan(); segarkanStatus(); this.perbaruiBanner(); });
+    klik('guide', () => Guide.buka());
+
+    /* ── Memulihkan dari berkas cadangan (semua tier) ── */
+    klik('import', () => akar.querySelector('#fileIn').click());
+    const fi = akar.querySelector('#fileIn');
+    if (fi) fi.onchange = e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          Store.imporJson(r.result);
+          this.terapkanTema(); tutup(); this.render();
+          UI.toast(t('set.imported'));
+        } catch (err) { UI.toast(err.message || t('err.badFile')); }
+      };
+      r.readAsText(f);
+    };
+
+
+    klik('sample', () => {
+      UI.konfirmasi(t('set.sampleWarn'), () => {
+        Store.ganti(dataContoh());
+        this.terapkanTema(); tutup(); this.render();
+        UI.toast(t('common.saved'));
+      }, t('common.continue'));
+    });
+    klik('reset', () => {
+      UI.konfirmasi(t('set.resetWarn'), () => {
+        Store.kosongkan();
+        tutup();
+        location.reload();
+      }, t('set.reset'));
+    });
+  },
+
+  /** Peringatan paling keras di aplikasi ini, dan sengaja TIDAK bisa
+   *  ditutup: di sini apa pun yang ditulis akan hilang begitu halaman
+   *  ditutup, dan pembeli tidak akan pernah mendapat galat apa pun. */
+  pesanRapuh() {
+    // Ditolak terang-terangan (Safari di file://, penyimpanan situs diblokir)
+    if (!Store.bisaMenyimpan()) return { j: t('err.blockedTitle'), i: t('err.blockedBody') };
+    // Diterima lalu dibuang diam-diam (pratinjau iPhone, protokol about:)
+    if (Store.penyimpananRapuh()) return { j: t('err.volatileTitle'), i: t('err.volatileBody') };
+    return null;
+  },
+
+  peringatanRapuh() {
+    const m = this.pesanRapuh();
+    if (!m) return '';
+    return `<div class="bk-banner bahaya">
+      <span><strong>⚠ ${UI.esc(m.j)}</strong><br>${UI.esc(m.i)}</span>
+    </div>`;
+  },
+
+  /* ── Banner pengingat cadangan ──────────────────────────────────────
+     Muncul hanya bila pembeli sudah punya isi dan lama tak mencadangkan.
+     Bisa ditutup untuk sesi ini supaya tidak mengganggu. */
+  perbaruiBanner() {
+    // Peringatan penyimpanan rapuh didahulukan dan tidak pernah dibuang.
+    document.getElementById('rapuhBanner')?.remove();
+    const pesan = this.pesanRapuh();
+    if (pesan) {
+      const r = document.createElement('div');
+      r.id = 'rapuhBanner';
+      r.className = 'bk-banner bahaya';
+      r.innerHTML = `<span><strong>⚠ ${UI.esc(pesan.j)}</strong><br>${UI.esc(pesan.i)}</span>`;
+      document.getElementById('main').prepend(r);
+    }
+
+    document.getElementById('bkBanner')?.remove();
+    if (!Backup.perluDiingatkan()) return;
+
+    const el = document.createElement('div');
+    el.id = 'bkBanner';
+    el.className = 'bk-banner';
+    el.innerHTML = `
+      <span>⛨ ${UI.esc(t('bk.remind'))}</span>
+      <span class="bk-aksi">
+        <button class="btn btn-sm" data-b="link">${UI.esc(t('bk.linkFile'))}</button>
+        <button class="btn btn-sm" data-b="dl">${UI.esc(t('bk.download'))}</button>
+        <button class="btn btn-sm" data-b="x">${UI.esc(t('bk.dismiss'))}</button>
+      </span>`;
+    document.getElementById('main').prepend(el);
+
+    el.querySelector('[data-b="link"]').onclick = async () => {
+      if (await Backup.hubungkan()) this.perbaruiBanner();
+    };
+    el.querySelector('[data-b="dl"]').onclick = () => { Backup.unduhSalinan(); this.perbaruiBanner(); };
+    el.querySelector('[data-b="x"]').onclick = () => {
+      sessionStorage.setItem('bk.tutup', '1');
+      el.remove();
+    };
+  },
+
+  /* ── Layar sambutan (hanya saat belum ada data) ──────────────────────
+     HARUS dipasang serentak, tanpa `await` apa pun sebelum tombolnya
+     terikat: pernah terjadi tombol "Explore with sample data" tak bereaksi
+     karena boot menunggu IndexedDB lebih dulu. Pemeriksaan berkas tertaut
+     berjalan belakangan lewat `tawarkanPemulihan()`. */
+  tampilkanSambutan() {
+    const w = document.getElementById('welcome');
+    document.getElementById('wTitle').textContent = BUILD.nama;
+    document.getElementById('wSub').textContent = t('app.tagline');
+
+    const poin = [];
+    poin.push(['☑', t('nav.schedule')], ['◎', t('nav.finance')]);
+    /* Modul catatan ada di SEMUA tier sejak 7 Des, dengan nama berbeda.
+       Dulu barisnya ikut blok PRO,TJ saja, sehingga layar sambutan Lite
+       tidak pernah menyebut Catatan padahal menunya ada. */
+    poin.push(['✎', t('nav.notes')]);
+    document.getElementById('wPoints').innerHTML = poin
+      .map(([i, l]) => `<div><span style="color:var(--accent)">${i}</span> ${UI.esc(l)}</div>`).join('');
+
+    // Peringatan jujur sejak awal: lebih baik pembeli tahu sekarang
+    // daripada kehilangan data dan kecewa nanti.
+    const catatan = document.getElementById('wNote');
+    // Tombolnya diberi barisnya sendiri — sebagai inline-block ia menyelip di
+    // tengah kalimat terakhir dan terlihat seperti salah tempat.
+    catatan.innerHTML = `${this.peringatanRapuh()}<span>${UI.esc(t('bk.warnBody'))}</span>
+      <span style="display:block;margin-top:11px">
+        <button class="btn btn-sm" id="wGuide">${UI.esc(t('set.guide'))}</button>
+      </span>`;
+
+    /* Tanya nama sejak awal */
+    document.getElementById('wNameAsk').textContent = t('w.nameAsk');
+    document.getElementById('wNameWhy').textContent = t('w.nameWhy');
+    const kolomNama = document.getElementById('wName');
+    kolomNama.placeholder = t('w.namePlace');
+
+    const masuk = () => {
+      w.remove();
+      document.getElementById('app').hidden = false;
+      this.terapkanTema();
+      this.render();
+      this.perbaruiBanner();
+    };
+    this._masukDariSambutan = masuk;
+
+    const mulai = (pakaiContoh) => {
+      const nama = kolomNama.value.trim().slice(0, 40);
+      if (pakaiContoh) Store.ganti(dataContoh());
+      // Nama diisi SETELAH data contoh dimuat, supaya tidak tertimpa.
+      if (nama) Store.aturSetelan({ namaPengguna: nama }); else Store.simpan();
+      masuk();
+    };
+    document.getElementById('wGuide').onclick = () => Guide.buka();
+    document.getElementById('btnStartSample').onclick = () => mulai(true);
+    document.getElementById('btnStartEmpty').onclick = () => mulai(false);
+    kolomNama.onkeydown = e => { if (e.key === 'Enter') mulai(false); };
+  },
+
+  /** Penyimpanan browser kosong TAPI perangkat ini pernah menautkan berkas →
+   *  datanya kemungkinan masih utuh di sana. Yang pembeli butuhkan saat itu
+   *  adalah tombol pulihkan, bukan "mulai baru". Dipanggil belakangan, jadi
+   *  harus memeriksa layar sambutannya masih ada. */
+  tawarkanPemulihan(namaBerkas) {
+    const kotak = document.getElementById('wRestore');
+    if (!kotak || !document.getElementById('welcome')) return;   // sudah terlewat
+
+    kotak.hidden = false;
+    kotak.innerHTML = `
+      <b>⛨ ${UI.esc(t('bk.foundTitle'))}</b>
+      <p>${UI.esc(t('bk.foundBody'))}</p>
+      <button class="btn btn-primary btn-sm" id="wRestoreGo">${UI.esc(t('bk.restore'))}</button>
+      <div class="wr-file">${UI.esc(namaBerkas)} · ${UI.esc(t('bk.orFresh'))}</div>`;
+
+    document.getElementById('wRestoreGo').onclick = async (e) => {
+      const b = e.currentTarget;
+      b.disabled = true;
+      const h = await Backup.pulihkanDariBerkas();
+      if (h.ok) { this._masukDariSambutan(); UI.toast(t('bk.restored')); return; }
+      b.disabled = false;
+      UI.toast(t({ denied: 'bk.restoreDenied', empty: 'bk.restoreEmpty' }[h.sebab] || 'bk.restoreBad'));
+    };
+  },
+
+  async mulai() {
+    const ada = Store.muat();
+    this.terapkanTema();
+    document.getElementById('btnSettings').onclick = () => this.bukaPengaturan();
+
+    // Penyimpanan browser kosong TIDAK berarti datanya hilang: bisa jadi
+    // browser dibersihkan sementara berkas tertaut masih memegang semuanya.
+    // Layar sambutan tampil lebih dulu; berkasnya dicari menyusul agar
+    // tombol-tombolnya tidak pernah menunggu IndexedDB.
+    if (!ada) {
+      this.tampilkanSambutan();
+      Backup.adaBerkasTertaut()
+        .then(async punya => { if (punya) this.tawarkanPemulihan(await Backup.namaBerkas()); })
+        .catch(() => { /* browser tanpa IndexedDB — abaikan */ });
+      return;
+    }
+
+    document.getElementById('welcome').remove();
+    document.getElementById('app').hidden = false;
+
+    // Sambungkan ulang berkas cadangan (izin bisa hilang setelah muat ulang)
+    const tersambung = await Backup.sambungUlang();
+
+    // Buat entri berulang yang sudah jatuh tempo (sewa, gaji, langganan)
+    const dibuat = Finance.jalankanBerulang();
+
+    this.render();
+    this.perbaruiBanner();
+
+    if (dibuat > 0) UI.toast(t('fin.repeatHint'));
+
+    // Izin berkas perlu gerakan pengguna → tawarkan menyambungkan lagi
+    if (!tersambung && await Backup.namaBerkas()) {
+      const el = document.createElement('div');
+      el.className = 'bk-banner';
+      el.innerHTML = `<span>⛨ ${UI.esc(t('bk.reconnect'))}</span>
+        <button class="btn btn-sm" data-r>${UI.esc(t('common.save'))}</button>`;
+      document.getElementById('main').prepend(el);
+      el.querySelector('[data-r]').onclick = async () => {
+        if (await Backup.izinkanLagi()) { UI.toast(t('bk.reconnected')); el.remove(); this.perbaruiBanner(); }
+      };
+    }
+  },
+};
+
+document.addEventListener('DOMContentLoaded', () => App.mulai());
+</script>
+</body>
+</html>

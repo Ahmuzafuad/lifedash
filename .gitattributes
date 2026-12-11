@@ -1,0 +1,3 @@
+# Simpan berkas apa adanya: jangan ubah akhir baris.
+# Berkas produk harus identik byte-per-byte dengan hasil build.
+* -text

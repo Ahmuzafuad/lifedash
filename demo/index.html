@@ -433,6 +433,12 @@ tbody tr:hover { background: var(--raised); }
 .saring button.tag { cursor: pointer; border: 0; font: inherit; font-size: 11.5px; }
 .saring small { color: var(--faint); font-size: 11.5px; white-space: nowrap; }
 
+/* ── Pencarian & saringan tag pada Catatan ──────────────────────── */
+.cari-catatan { display: grid; gap: 10px; }
+.cari-catatan .tag-baris { display: flex; gap: 6px; flex-wrap: wrap; }
+.cari-catatan small { color: var(--faint); font-size: 11.5px; }
+button.tag { cursor: pointer; border: 0; font: inherit; font-size: 11px; }
+
 /* ── Tangkap cepat di Beranda ───────────────────────────────────── */
 .tangkap { display: flex; gap: 8px; margin-bottom: 16px; }
 .tangkap input { flex: 1 1 auto; min-width: 0; }
@@ -549,7 +555,7 @@ tbody tr:hover { background: var(--raised); }
 <div id="toastRoot" class="toast-root"></div>
 
 <script>/* LifeDash Lite v1.0.0 — DashForge
-   Dibuat: 2026-12-11
+   Dibuat: 2026-12-14
    Berkas tunggal. Data tersimpan di perangkat Anda (localStorage).
    Tidak ada server, tidak ada pelacakan, tidak ada koneksi keluar. */
 const BUILD = {
@@ -737,6 +743,8 @@ const STR = {
     'nav.notes': 'Notes',
     'note.title': 'Notes', 'note.sub': 'Anything worth keeping — a thought, a meeting point, an idea.',
     'note.untitled': 'Quick note',
+    'note.search': 'Search your notes…', 'note.all': 'All',
+    'note.noMatch': 'No notes match that.',
     'dash.quickPlaceholder': 'Write something down…', 'dash.quickSave': 'Save',
     'dash.quickSaved': 'Saved to your notes',
 
@@ -2133,6 +2141,8 @@ const Finance = {
 
 const Market = {
   tab: 'notes',
+  cari: '',            // teks pencarian catatan
+  tagAktif: '',        // tag yang sedang dipakai menyaring
   tampil: 10,           // catatan yang dibuka; bertambah lewat "tampilkan lama"
 
   /* Judulnya menyesuaikan produk: di Lite & Pro ini "Catatan" biasa, di
@@ -2160,15 +2170,48 @@ const Market = {
     const semua = [...Store.data.catatanPasar].sort((a, b) => a.tanggal < b.tanggal ? 1 : -1);
     if (!semua.length) return `<div class="card">${UI.kosong(t('mkt.emptyNotes'), '✎')}</div>`;
 
-    const daftar = semua.slice(0, this.tampil);
-    const sisa = semua.length - daftar.length;
+    /* Catatan yang tidak bisa ditemukan sama saja dengan catatan yang hilang.
+       Tag dulu bisa DIISI tapi tidak pernah bisa dipakai menyaring, dan tidak
+       ada pencarian di mana pun — setelah beberapa bulan daftarnya cuma
+       tumpukan menurun berdasarkan tanggal. */
+    const q = (this.cari || '').trim().toLowerCase();
+    const tagAktif = this.tagAktif || '';
+    const cocok = semua.filter(n => {
+      if (tagAktif && (n.tag || '').toLowerCase() !== tagAktif.toLowerCase()) return false;
+      if (!q) return true;
+      return `${n.judul} ${n.isi} ${n.tag || ''}`.toLowerCase().includes(q);
+    });
 
-    return daftar.map(n => `<div class="card">
+    const menyaring = !!(q || tagAktif);
+    const daftar = menyaring ? cocok : cocok.slice(0, this.tampil);
+    const sisa = menyaring ? 0 : cocok.length - daftar.length;
+
+    // Baris penyaring hanya muncul saat sudah ada cukup catatan — pada
+    // pengguna baru ia cuma jadi kekacauan di layar kosong.
+    const tag = [...new Set(semua.map(n => (n.tag || '').trim()).filter(Boolean))].sort();
+    const baris = (semua.length < 4 && !menyaring) ? '' : `
+      <div class="card cari-catatan">
+        <input type="text" id="cariCatatan" autocomplete="off"
+          placeholder="${UI.esc(t('note.search'))}" aria-label="${UI.esc(t('note.search'))}"
+          value="${UI.esc(this.cari || '')}">
+        ${tag.length ? `<div class="tag-baris">
+          <button class="tag ${tagAktif ? 'tag-mute' : 'tag-accent'}" data-tag="">${UI.esc(t('note.all'))}</button>
+          ${tag.map(x => `<button class="tag ${tagAktif.toLowerCase() === x.toLowerCase() ? 'tag-accent' : 'tag-mute'}"
+            data-tag="${UI.esc(x)}">${UI.esc(x)}</button>`).join('')}
+        </div>` : ''}
+        <small>${UI.angka(cocok.length)} / ${UI.angka(semua.length)}</small>
+      </div>`;
+
+    if (!daftar.length) {
+      return baris + `<div class="card">${UI.kosong(t('note.noMatch'), '✎')}</div>`;
+    }
+
+    return baris + daftar.map(n => `<div class="card">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:7px">
         <div style="min-width:0">
           <h2 style="margin-bottom:2px">${UI.esc(n.judul)}</h2>
           <div style="font-size:11.5px;color:var(--faint)">
-            ${UI.tglPanjang(n.tanggal)}${n.tag ? ` · <span class="tag tag-mute">${UI.esc(n.tag)}</span>` : ''}
+            ${UI.tglPanjang(n.tanggal)}${n.tag ? ` · <button class="tag tag-mute" data-tag="${UI.esc(n.tag)}">${UI.esc(n.tag)}</button>` : ''}
           </div>
         </div>
         <div style="display:flex;gap:6px;flex-shrink:0">
@@ -2210,6 +2253,31 @@ const Market = {
       b.onclick = () => { this.tab = b.dataset.tab; App.render(); });
     const lagi = root.querySelector('[data-lagi]');
     if (lagi) lagi.onclick = () => { this.tampil += 20; App.render(); };
+
+    /* Mengetik memicu render ulang seluruh halaman, dan itu membuang fokus
+       beserta posisi kursor. Jadi: tunda sebentar, lalu kembalikan fokus dan
+       letakkan kursor di akhir — kalau tidak, mengetik kata kedua mustahil. */
+    const kolom = root.querySelector('#cariCatatan');
+    if (kolom) {
+      if (this._fokusCari) {
+        kolom.focus();
+        const n = kolom.value.length;
+        try { kolom.setSelectionRange(n, n); } catch (e) {}
+        this._fokusCari = false;
+      }
+      kolom.oninput = () => {
+        this.cari = kolom.value;
+        this._fokusCari = true;
+        clearTimeout(this._tundaCari);
+        this._tundaCari = setTimeout(() => App.render(), 220);
+      };
+    }
+
+    root.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => {
+      const t2 = b.dataset.tag;
+      this.tagAktif = (this.tagAktif.toLowerCase() === t2.toLowerCase()) ? '' : t2;
+      App.render();
+    });
     root.querySelector('[data-act="newNote"]').onclick = () => this.formCatatan();
     // Tombol daftar pantau tidak ada di Lite — jangan asumsikan ia selalu ada.
     const ns = root.querySelector('[data-act="newSym"]');

@@ -555,7 +555,7 @@ button.tag { cursor: pointer; border: 0; font: inherit; font-size: 11px; }
 <div id="toastRoot" class="toast-root"></div>
 
 <script>/* LifeDash Lite v1.0.0 — DashForge
-   Dibuat: 2026-12-14
+   Dibuat: 2026-12-19
    Berkas tunggal. Data tersimpan di perangkat Anda (localStorage).
    Tidak ada server, tidak ada pelacakan, tidak ada koneksi keluar. */
 const BUILD = {
@@ -779,6 +779,9 @@ const STR = {
     'sch.overdue': 'Overdue', 'sch.time': 'Time',
 
     'fin.title': 'Finance', 'fin.sub': 'Income, spending and budget.',
+    // Lite tidak punya tab Budget/Trends — subjudul penuh menjanjikan
+    // fitur yang tidak ada di sana. (Ditemukan 19 Des 2026.)
+    'fin.subLite': 'Income and spending.',
     'fin.income': 'Income', 'fin.expense': 'Expense', 'fin.net': 'Net',
     'trd.p1m': '1 month', 'trd.p3m': '3 months', 'trd.p12m': '12 months', 'trd.pAll': 'All',
     'trd.emptyPeriod': 'No trades in this period.',
@@ -1999,9 +2002,13 @@ const Finance = {
     const sub = bulan === UI.bulanIni() ? t('dash.thisMonth') : this.labelBulan(bulan);
     const batas = this.rentang();
 
+    /* Subjudul harus ikut tier: Lite tidak punya tab Budget/Trends, jadi
+       "Income, spending and budget" menjanjikan fitur yang tidak ada di sana. */
+    const subJudul = 'fin.subLite';
+
     return `
       <div class="head">
-        <div><h1>${UI.esc(t('fin.title'))}</h1><p>${UI.esc(t('fin.sub'))}</p></div>
+        <div><h1>${UI.esc(t('fin.title'))}</h1><p>${UI.esc(t(subJudul))}</p></div>
         <div class="head-actions">
           <button class="btn btn-primary" data-act="newTx">+ ${UI.esc(t('fin.newTx'))}</button>
         </div>

@@ -737,7 +737,12 @@ const Store = {
 
 const STR = {
   en: {
+    /* Tagline WAJIB ikut tier. Lite tidak punya Goals dan TJ tidak punya
+       Schedule/Finance — tagline bersama menjanjikan modul yang tak ada,
+       persis di layar pertama yang dilihat pembeli. (19 Des 2026.) */
     'app.tagline': 'Your schedule, money and goals — in one file.',
+    'app.taglineLite': 'Your schedule, money and notes — in one file.',
+    'app.taglineTj': 'Your trades and the reasons behind them — in one file.',
     'nav.dashboard': 'Dashboard', 'nav.dashboardShort': 'Home', 'nav.schedule': 'Schedule', 'nav.finance': 'Finance',
     'nav.goals': 'Goals', 'nav.trading': 'Trading', 'nav.market': 'Market Notes', 'nav.marketShort': 'Market',
     'nav.notes': 'Notes',
@@ -2541,7 +2546,7 @@ const App = {
   tampilkanSambutan() {
     const w = document.getElementById('welcome');
     document.getElementById('wTitle').textContent = BUILD.nama;
-    document.getElementById('wSub').textContent = t('app.tagline');
+    document.getElementById('wSub').textContent = t('app.taglineLite');
 
     const poin = [];
     poin.push(['☑', t('nav.schedule')], ['◎', t('nav.finance')]);
